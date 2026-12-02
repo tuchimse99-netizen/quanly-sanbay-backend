@@ -8,6 +8,7 @@ final class CopilotChatController
     private const MAX_TOTAL_LENGTH = 6000;
     private const MAX_REQUEST_BYTES = 16000;
     private const MAX_PROVIDER_RESPONSE_BYTES = 24000;
+    private const MAX_PROVIDER_ERROR_LENGTH = 300;
     private const REQUEST_TIMEOUT_SECONDS = 25;
     private const CONNECT_TIMEOUT_SECONDS = 10;
     private const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -172,6 +173,7 @@ final class CopilotChatController
         ]);
         $requestSucceeded = curl_exec($curl);
         $curlError = curl_errno($curl);
+        $curlErrorMessage = curl_error($curl);
         $httpStatus = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         curl_close($curl);
 
@@ -180,23 +182,24 @@ final class CopilotChatController
                 error_log("Gemini chatbot response exceeded the size limit.");
                 $this->respond("error", "Câu trả lời của trợ lý vượt quá giới hạn.", null, 502);
             }
-            error_log("Gemini chatbot request failed with cURL error " . $curlError . ".");
+            $detail = $this->getSafeProviderErrorMessage("", $curlErrorMessage);
+            error_log("Gemini chatbot request failed with cURL error " . $curlError . ": " . $detail . ".");
             $timedOut = $curlError === CURLE_OPERATION_TIMEDOUT;
             $this->respond(
                 "error",
-                $timedOut
-                    ? "Trợ lý AI phản hồi quá lâu. Vui lòng thử lại."
-                    : "Máy chủ không kết nối được trợ lý AI. Vui lòng thử lại.",
+                "Gemini API lỗi cURL {$curlError}: {$detail}",
                 null,
                 $timedOut ? 504 : 502
             );
         }
         if ($httpStatus < 200 || $httpStatus >= 300) {
-            error_log("Gemini chatbot returned HTTP status " . $httpStatus . ".");
+            $detail = $this->getSafeProviderErrorMessage($responseBody, "");
+            error_log("Gemini chatbot returned HTTP status " . $httpStatus . ": " . $detail . ".");
+            $message = "Gemini API lỗi HTTP {$httpStatus}: {$detail}";
             if ($httpStatus === 429) {
-                $this->respond("error", "Gemini đang giới hạn lượt sử dụng. Vui lòng thử lại sau.", null, 429);
+                $this->respond("error", $message, null, 429);
             }
-            $this->respond("error", "Gemini chưa thể xử lý yêu cầu. Hãy kiểm tra API key, model và quyền truy cập.", null, 502);
+            $this->respond("error", $message, null, 502);
         }
 
         $reply = $this->extractReply($responseBody);
@@ -205,6 +208,22 @@ final class CopilotChatController
             $this->respond("error", "Trợ lý AI chưa trả về câu trả lời hợp lệ.", null, 502);
         }
         return $reply;
+    }
+
+    private function getSafeProviderErrorMessage(string $responseBody, string $curlError): string
+    {
+        $result = json_decode($responseBody, true);
+        $message = $result["error"]["message"] ?? $curlError;
+        if (!is_string($message) || trim($message) === "") {
+            return "Google did not provide an error message.";
+        }
+
+        $sanitized = preg_replace('/[\x00-\x1F\x7F]+/u', " ", trim($message));
+        if (is_string($sanitized)) {
+            $message = $sanitized;
+        }
+        $message = preg_replace('/AIza[0-9A-Za-z_-]{20,}/', "[redacted API key]", $message) ?? $message;
+        return mb_substr(trim($message), 0, self::MAX_PROVIDER_ERROR_LENGTH, "UTF-8");
     }
 
     private function isWithinScope(array $messages, bool $publicAccess): bool
