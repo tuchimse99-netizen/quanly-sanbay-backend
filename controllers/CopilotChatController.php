@@ -9,10 +9,11 @@ final class CopilotChatController
     private const MAX_REQUEST_BYTES = 16000;
     private const MAX_PROVIDER_RESPONSE_BYTES = 24000;
     private const MAX_PROVIDER_ERROR_LENGTH = 300;
-    private const REQUEST_TIMEOUT_SECONDS = 25;
+    private const REQUEST_TIMEOUT_SECONDS = 45;
     private const CONNECT_TIMEOUT_SECONDS = 10;
     private const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
     private const DEFAULT_MODEL = "gemini-2.5-flash";
+    private const FALLBACK_MODEL = "gemini-3.5-flash-lite";
     private const BOOKING_TERMS = [
         "dat ve", "mua ve", "ve may bay", "dat cho", "dat chuyen", "tim chuyen", "chon chuyen",
         "chuyen bay", "lich bay", "gia ve", "hang ve", "chon ghe", "ghe ngoi", "hanh khach",
@@ -92,7 +93,7 @@ final class CopilotChatController
         $this->enforceRateLimit();
 
         if (function_exists("set_time_limit")) {
-            set_time_limit(self::REQUEST_TIMEOUT_SECONDS + 5);
+            set_time_limit((self::REQUEST_TIMEOUT_SECONDS * 2) + 5);
         }
         if (!$this->isWithinScope($messages, $publicAccess)) {
             $latestUserMessage = $messages[count($messages) - 1]["content"];
@@ -142,72 +143,85 @@ final class CopilotChatController
             $this->respond("error", "Không thể chuẩn bị câu hỏi cho trợ lý AI.", null, 500);
         }
 
-        $responseBody = "";
-        $responseTooLarge = false;
-        $url = self::GEMINI_API_BASE_URL . rawurlencode($model) . ":generateContent";
-        $curl = curl_init($url);
-        if ($curl === false) {
-            error_log("Could not initialize cURL for the Gemini chatbot request.");
-            $this->respond("error", "Máy chủ chưa thể kết nối trợ lý AI.", null, 503);
+        $models = [$model];
+        if ($model !== self::FALLBACK_MODEL) {
+            $models[] = self::FALLBACK_MODEL;
         }
-        curl_setopt_array($curl, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $payload,
-            CURLOPT_HTTPHEADER => [
-                "x-goog-api-key: " . $apiKey,
-                "Content-Type: application/json",
-            ],
-            CURLOPT_RETURNTRANSFER => false,
-            CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT_SECONDS,
-            CURLOPT_TIMEOUT => self::REQUEST_TIMEOUT_SECONDS,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$responseBody, &$responseTooLarge): int {
-                if (strlen($responseBody) + strlen($chunk) > self::MAX_PROVIDER_RESPONSE_BYTES) {
-                    $responseTooLarge = true;
-                    return 0;
+
+        foreach ($models as $index => $requestModel) {
+            $responseBody = "";
+            $responseTooLarge = false;
+            $url = self::GEMINI_API_BASE_URL . rawurlencode($requestModel) . ":generateContent";
+            $curl = curl_init($url);
+            if ($curl === false) {
+                error_log("Could not initialize cURL for the Gemini chatbot request.");
+                $this->respond("error", "Máy chủ chưa thể kết nối trợ lý AI.", null, 503);
+            }
+            curl_setopt_array($curl, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => $payload,
+                CURLOPT_HTTPHEADER => [
+                    "x-goog-api-key: " . $apiKey,
+                    "Content-Type: application/json",
+                ],
+                CURLOPT_RETURNTRANSFER => false,
+                CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT_SECONDS,
+                CURLOPT_TIMEOUT => self::REQUEST_TIMEOUT_SECONDS,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$responseBody, &$responseTooLarge): int {
+                    if (strlen($responseBody) + strlen($chunk) > self::MAX_PROVIDER_RESPONSE_BYTES) {
+                        $responseTooLarge = true;
+                        return 0;
+                    }
+                    $responseBody .= $chunk;
+                    return strlen($chunk);
+                },
+            ]);
+            $requestSucceeded = curl_exec($curl);
+            $curlError = curl_errno($curl);
+            $curlErrorMessage = curl_error($curl);
+            $httpStatus = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+            curl_close($curl);
+
+            if ($requestSucceeded === false) {
+                if ($responseTooLarge) {
+                    error_log("Gemini chatbot response exceeded the size limit.");
+                    $this->respond("error", "Câu trả lời của trợ lý vượt quá giới hạn.", null, 502);
                 }
-                $responseBody .= $chunk;
-                return strlen($chunk);
-            },
-        ]);
-        $requestSucceeded = curl_exec($curl);
-        $curlError = curl_errno($curl);
-        $curlErrorMessage = curl_error($curl);
-        $httpStatus = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-        curl_close($curl);
+                $detail = $this->getSafeProviderErrorMessage("", $curlErrorMessage);
+                error_log("Gemini chatbot request failed with cURL error " . $curlError . ": " . $detail . ".");
+                $timedOut = $curlError === CURLE_OPERATION_TIMEDOUT;
+                $this->respond(
+                    "error",
+                    "Gemini API lỗi cURL {$curlError}: {$detail}",
+                    null,
+                    $timedOut ? 504 : 502
+                );
+            }
+            if (in_array($httpStatus, [404, 503], true) && $index < count($models) - 1) {
+                error_log("Gemini model " . $requestModel . " returned HTTP " . $httpStatus . "; trying fallback model.");
+                continue;
+            }
+            if ($httpStatus < 200 || $httpStatus >= 300) {
+                $detail = $this->getSafeProviderErrorMessage($responseBody, "");
+                error_log("Gemini chatbot returned HTTP status " . $httpStatus . ": " . $detail . ".");
+                $message = "Gemini API lỗi HTTP {$httpStatus}: {$detail}";
+                if ($httpStatus === 429) {
+                    $this->respond("error", $message, null, 429);
+                }
+                $this->respond("error", $message, null, 502);
+            }
 
-        if ($requestSucceeded === false) {
-            if ($responseTooLarge) {
-                error_log("Gemini chatbot response exceeded the size limit.");
-                $this->respond("error", "Câu trả lời của trợ lý vượt quá giới hạn.", null, 502);
+            $reply = $this->extractReply($responseBody);
+            if ($reply === null) {
+                error_log("Gemini chatbot returned an invalid or empty response.");
+                $this->respond("error", "Trợ lý AI chưa trả về câu trả lời hợp lệ.", null, 502);
             }
-            $detail = $this->getSafeProviderErrorMessage("", $curlErrorMessage);
-            error_log("Gemini chatbot request failed with cURL error " . $curlError . ": " . $detail . ".");
-            $timedOut = $curlError === CURLE_OPERATION_TIMEDOUT;
-            $this->respond(
-                "error",
-                "Gemini API lỗi cURL {$curlError}: {$detail}",
-                null,
-                $timedOut ? 504 : 502
-            );
-        }
-        if ($httpStatus < 200 || $httpStatus >= 300) {
-            $detail = $this->getSafeProviderErrorMessage($responseBody, "");
-            error_log("Gemini chatbot returned HTTP status " . $httpStatus . ": " . $detail . ".");
-            $message = "Gemini API lỗi HTTP {$httpStatus}: {$detail}";
-            if ($httpStatus === 429) {
-                $this->respond("error", $message, null, 429);
-            }
-            $this->respond("error", $message, null, 502);
+            return $reply;
         }
 
-        $reply = $this->extractReply($responseBody);
-        if ($reply === null) {
-            error_log("Gemini chatbot returned an invalid or empty response.");
-            $this->respond("error", "Trợ lý AI chưa trả về câu trả lời hợp lệ.", null, 502);
-        }
-        return $reply;
+        $this->respond("error", "Trợ lý AI chưa thể xử lý yêu cầu.", null, 502);
     }
 
     private function getSafeProviderErrorMessage(string $responseBody, string $curlError): string
