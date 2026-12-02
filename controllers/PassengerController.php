@@ -1,0 +1,153 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Xử lý đọc, thêm, sửa, xóa hồ sơ hành khách và kiểm tra liên kết vé.
+ */
+class PassengerController
+{
+    private Database $database;
+
+    public function __construct(Database $database)
+    {
+        // Controller nhận cấu hình database dùng chung từ API entry point.
+        $this->database = $database;
+    }
+
+    /** Chọn nhánh xử lý theo HTTP method và action gửi trong JSON. */
+    public function handle(string $method): void
+    {
+        // OPTIONS là bước kiểm tra quyền gọi từ trình duyệt, không phải thao tác hồ sơ.
+        if ($method === "OPTIONS") {
+            http_response_code(204);
+            return;
+        }
+
+        try {
+            $repository = new PassengerRepository($this->database->getConnection());
+
+            if ($method === "GET") {
+                $this->respond("success", "", $repository->findAll());
+            }
+
+            if ($method !== "POST") {
+                header("Allow: GET, POST, OPTIONS");
+                $this->respond("error", "Phương thức không được hỗ trợ.", null, 405);
+            }
+
+            $data = json_decode(file_get_contents("php://input"));
+            if (!is_object($data)) {
+                $this->respond("error", "Dữ liệu gửi lên không hợp lệ.", null, 400);
+            }
+
+            $action = $data->action ?? "";
+            // Chỉ cho phép ba thao tác đã được hỗ trợ: thêm, sửa hoặc xóa hồ sơ.
+            if (!in_array($action, ["create", "update", "delete"], true)) {
+                $this->respond("error", "Thao tác không hợp lệ.", null, 400);
+            }
+
+            $id = null;
+            if ($action !== "create") {
+                $id = filter_var($data->id ?? null, FILTER_VALIDATE_INT);
+                if (!$id || $id < 1) {
+                    $this->respond("error", "ID hành khách không hợp lệ.", null, 400);
+                }
+            }
+
+            if ($action === "delete") {
+                // Không xóa hồ sơ nếu vé còn tham chiếu để bảo toàn tính toàn vẹn dữ liệu.
+                $passengerCode = $repository->findCodeById($id);
+                if ($passengerCode === null) {
+                    $this->respond("error", "Không tìm thấy hành khách cần xóa.", null, 404);
+                }
+                if ($repository->hasTickets($passengerCode)) {
+                    $this->respond("error", "Không thể xóa hành khách đang được vé tham chiếu.", null, 409);
+                }
+                $repository->deleteById($id);
+                $this->respond("success", "Xóa hành khách thành công.");
+            }
+
+            $name = $this->requiredText($data, "ho_ten", "họ và tên", 100);
+            $identity = $this->requiredText($data, "cccd_passport", "CCCD/hộ chiếu", 30);
+            $nationality = $this->requiredText($data, "quoc_tich", "quốc tịch", 80);
+            $phone = $this->optionalText($data, "so_dien_thoai", "số điện thoại", 20);
+            $email = $this->optionalText($data, "email", "email", 100);
+            if ($email !== null && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $this->respond("error", "Địa chỉ email không hợp lệ.", null, 400);
+            }
+
+            $status = $data->trang_thai ?? "Active";
+            if (!is_string($status) || !in_array($status, ["Active", "Inactive"], true)) {
+                $this->respond("error", "Trạng thái hành khách không hợp lệ.", null, 400);
+            }
+            $passengerModel = new Passenger($name, $identity, $nationality, $phone, $email, $status);
+
+            if ($action === "create") {
+                $repository->create($passengerModel);
+                $this->respond("success", "Thêm hành khách thành công.");
+            }
+
+            // Cập nhật thông tin hồ sơ, không thay đổi mã HK để các vé đang liên kết vẫn đúng.
+            if (!$repository->update($id, $passengerModel)) {
+                $this->respond("error", "Không tìm thấy hành khách cần cập nhật.", null, 404);
+            }
+            $this->respond("success", "Cập nhật hành khách thành công.");
+        } catch (PDOException $exception) {
+            error_log($exception);
+            if ($exception->getCode() === "23000") {
+                $this->respond("error", "CCCD/hộ chiếu đã tồn tại hoặc hành khách đang được vé tham chiếu.", null, 409);
+            }
+            $this->respond("error", "Lỗi cơ sở dữ liệu khi xử lý hành khách.", null, 500);
+        } catch (Throwable $exception) {
+            error_log($exception);
+            $this->respond("error", "Lỗi máy chủ khi xử lý hành khách.", null, 500);
+        }
+    }
+
+    private function requiredText(object $data, string $field, string $label, int $maxLength): string
+    {
+        // Kiểm tra trường bắt buộc, loại bỏ khoảng trắng thừa và giới hạn độ dài UTF-8.
+        if (!isset($data->$field) || !is_string($data->$field)) {
+            $this->respond("error", "Vui lòng nhập " . $label . ".", null, 400);
+        }
+        $value = trim($data->$field);
+        if ($value === "" || mb_strlen($value, "UTF-8") > $maxLength) {
+            $this->respond("error", $label . " không hợp lệ hoặc vượt quá giới hạn.", null, 400);
+        }
+        return $value;
+    }
+
+    private function optionalText(object $data, string $field, string $label, int $maxLength): ?string
+    {
+        // Trường tùy chọn rỗng được chuẩn hóa thành NULL để lưu đúng vào database.
+        if (!property_exists($data, $field) || $data->$field === null || $data->$field === "") {
+            return null;
+        }
+        if (!is_string($data->$field)) {
+            $this->respond("error", $label . " không hợp lệ.", null, 400);
+        }
+        $value = trim($data->$field);
+        if ($value === "") {
+            return null;
+        }
+        if (mb_strlen($value, "UTF-8") > $maxLength) {
+            $this->respond("error", $label . " vượt quá giới hạn.", null, 400);
+        }
+        return $value;
+    }
+
+    private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): void
+    {
+        // Trả JSON rồi dừng request để tránh chạy tiếp sang nhánh xử lý khác.
+        http_response_code($httpStatus);
+        $response = ["status" => $status];
+        if ($message !== "") {
+            $response["message"] = $message;
+        }
+        if ($data !== null) {
+            $response["data"] = $data;
+        }
+        echo json_encode($response, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}

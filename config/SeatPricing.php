@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+
+final class SeatPricing
+{
+    public const MAX_CAPACITY = 65535;
+    private const CONFIGURED_SEAT_CAPACITY = 247;
+    private const CONFIGURED_BUSINESS_SEATS = 30;
+    private const CONFIGURED_PREMIUM_ECONOMY_SEATS = 161;
+    public const PRICES = [
+        "Pho thong" => 1500000,
+        "Pho thong dac biet" => 2200000,
+        "Thuong gia" => 4500000,
+    ];
+
+    public static function effectiveCapacity(mixed $capacity): int
+    {
+        return $capacity === null
+            ? self::MAX_CAPACITY
+            : max(0, min(self::MAX_CAPACITY, (int) $capacity));
+    }
+
+    public static function indexForSeat(string $seat, int $capacity): ?int
+    {
+        if (!preg_match('/^0*([1-9][0-9]*)([A-J])$/i', trim($seat), $parts)) {
+            return null;
+        }
+        $row = (int) $parts[1];
+        $column = ord(strtoupper($parts[2])) - ord("A");
+        if ($row < 1 || $column < 0 || $column >= 10) {
+            return null;
+        }
+
+        if ($capacity === self::CONFIGURED_SEAT_CAPACITY) {
+            if ($row <= 5 && $column < 6) {
+                $index = ($row - 1) * 6 + $column;
+            } elseif ($row <= 28 && $row > 5 && $column < 7) {
+                $index = self::CONFIGURED_BUSINESS_SEATS + ($row - 6) * 7 + $column;
+            } elseif ($row <= 36 && $row > 28 && $column < 7) {
+                $index = self::CONFIGURED_BUSINESS_SEATS
+                    + self::CONFIGURED_PREMIUM_ECONOMY_SEATS
+                    + ($row - 29) * 7
+                    + $column;
+            } else {
+                return null;
+            }
+        } else {
+            $index = (($row - 1) * 10) + $column;
+        }
+
+        return $index < $capacity ? $index : null;
+    }
+
+    public static function classForSeat(string $seat, int $capacity): ?string
+    {
+        $index = self::indexForSeat($seat, $capacity);
+        if ($index === null) {
+            return null;
+        }
+
+        $businessSeats = $capacity === self::CONFIGURED_SEAT_CAPACITY
+            ? self::CONFIGURED_BUSINESS_SEATS
+            : min($capacity, max(1, (int) round(
+                $capacity * self::CONFIGURED_BUSINESS_SEATS / self::CONFIGURED_SEAT_CAPACITY
+            )));
+        $premiumEconomySeats = $capacity === self::CONFIGURED_SEAT_CAPACITY
+            ? self::CONFIGURED_PREMIUM_ECONOMY_SEATS
+            : min(
+                $capacity - $businessSeats,
+                $capacity > 1
+                    ? max(1, (int) round(
+                        $capacity * self::CONFIGURED_PREMIUM_ECONOMY_SEATS / self::CONFIGURED_SEAT_CAPACITY
+                    ))
+                    : 0
+            );
+
+        if ($index < $businessSeats) {
+            return "Thuong gia";
+        }
+        if ($index < $businessSeats + $premiumEconomySeats) {
+            return "Pho thong dac biet";
+        }
+        return "Pho thong";
+    }
+
+    public static function priceForClass(string $ticketClass): ?int
+    {
+        return self::PRICES[$ticketClass] ?? null;
+    }
+}

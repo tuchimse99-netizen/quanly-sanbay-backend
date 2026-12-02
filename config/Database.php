@@ -1,0 +1,42 @@
+<?php
+/**
+ * Tạo kết nối PDO dùng chung tới MySQL của hệ thống quản lý sân bay.
+ */
+class Database {
+    public $conn;
+
+    /**
+     * Lấy cấu hình môi trường; các giá trị mặc định giữ kết nối XAMPP hiện tại.
+     */
+    private function getConfigValue($name, $default) {
+        $value = getenv($name);
+        return $value === false ? $default : $value;
+    }
+
+    /**
+     * Mở kết nối UTF-8; bật exception để lỗi SQL được xử lý ở tầng gọi.
+     */
+    public function getConnection() {
+        // Xóa kết nối cũ trong đối tượng trước khi thử mở kết nối mới.
+        $this->conn = null;
+        try {
+            $host = $this->getConfigValue("AIRPORT_DB_HOST", "localhost");
+            $db_name = $this->getConfigValue("AIRPORT_DB_NAME", "quanly_sanbay");
+            $username = $this->getConfigValue("AIRPORT_DB_USER", "root");
+            $password = $this->getConfigValue("AIRPORT_DB_PASSWORD", "");
+            // PDO là thư viện PHP kết nối cơ sở dữ liệu; utf8mb4 hỗ trợ đầy đủ tiếng Việt.
+            $this->conn = new PDO("mysql:host=" . $host . ";dbname=" . $db_name . ";charset=utf8mb4", $username, $password);
+            // Khi câu lệnh SQL lỗi, PDO ném lỗi để lớp gọi xử lý rõ ràng.
+            $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            // Mỗi dòng kết quả truy vấn được trả về dưới dạng mảng có tên cột.
+            $this->conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+            $this->conn->exec("SET time_zone = '+07:00'");
+        } catch(PDOException $exception) {
+            // Giữ lỗi gốc làm nguyên nhân để lập trình viên tra log, nhưng báo lỗi thân thiện ra ngoài.
+            throw new RuntimeException("Không thể kết nối cơ sở dữ liệu.", 0, $exception);
+        }
+        // Trả kết nối để các lớp xử lý nghiệp vụ và đọc dữ liệu dùng trong yêu cầu hiện tại.
+        return $this->conn;
+    }
+}
+?>

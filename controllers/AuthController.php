@@ -1,0 +1,143 @@
+<?php
+declare(strict_types=1);
+
+/** Điều phối đăng nhập, cấp bearer token cho phiên PHP và đăng xuất tài khoản. */
+final class AuthController
+{
+    public function __construct(private Database $database)
+    {
+    }
+
+    public function handle(string $method, string $action): never
+    {
+        try {
+            if ($method === "GET" && $action === "me") {
+                $this->currentUser();
+            }
+            if ($method === "POST" && $action === "login") {
+                $this->login();
+            }
+            if ($method === "POST" && $action === "logout") {
+                $this->logout();
+            }
+
+            header("Allow: GET, POST, OPTIONS");
+            ApiAccess::respond("Phương thức hoặc thao tác không được hỗ trợ.", 405);
+        } catch (Throwable $exception) {
+            error_log($exception);
+            $this->respond(["status" => "error", "message" => "Không thể xử lý yêu cầu xác thực."], 500);
+        }
+    }
+
+    private function currentUser(): never
+    {
+        $identity = ApiAccess::requireUser();
+        $userId = (int) $identity["id"];
+
+        $repository = new AccountRepository($this->database->getConnection());
+        $user = $repository->findById($userId);
+        if ($user === null || !$user->active) {
+            ApiAccess::respond("Tài khoản đã bị khóa hoặc không còn tồn tại. Vui lòng đăng nhập lại.", 401);
+        }
+        if ($user->role === "staff" && !$repository->hasActiveStaffRecord($userId)) {
+            ApiAccess::respond("Hồ sơ nhân sự đã ngừng hoạt động. Vui lòng liên hệ quản trị viên.", 401);
+        }
+
+        $role = ApiAccess::canonicalRole($user->role);
+        if ($role === null) {
+            ApiAccess::respond("Tài khoản chưa được cấp vai trò hợp lệ.", 403);
+        }
+        $_SESSION["role"] = $role;
+        $_SESSION["username"] = $user->username;
+        $_SESSION["full_name"] = $user->fullName;
+        $this->respond($this->userResponse($user, $role));
+    }
+
+    private function login(): never
+    {
+        $data = json_decode((string) file_get_contents("php://input"), true);
+        if (!is_array($data)) {
+            ApiAccess::respond("Dữ liệu đăng nhập không hợp lệ.", 400);
+        }
+        $username = trim((string) ($data["username"] ?? ""));
+        $password = (string) ($data["password"] ?? "");
+        if ($username === "" || $password === "") {
+            ApiAccess::respond("Vui lòng nhập tài khoản và mật khẩu.", 422);
+        }
+
+        $repository = new AccountRepository($this->database->getConnection());
+        $user = $repository->findForLogin($username);
+        $storedPassword = is_array($user) ? (string) $user["password"] : "";
+        $passwordValid = $user && (
+            password_verify($password, $storedPassword)
+            || hash_equals($storedPassword, $password)
+        );
+        if (!$passwordValid) {
+            ApiAccess::respond("Tài khoản hoặc mật khẩu không chính xác.", 401);
+        }
+        if ((int) $user["is_active"] !== 1) {
+            ApiAccess::respond("Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", 401);
+        }
+        if ((string) $user["role"] === "staff" && !$repository->hasActiveStaffRecord((int) $user["id"])) {
+            ApiAccess::respond("Hồ sơ nhân sự đã ngừng hoạt động. Vui lòng liên hệ quản trị viên.", 401);
+        }
+
+        $role = ApiAccess::canonicalRole((string) $user["role"]);
+        if ($role === null) {
+            ApiAccess::respond("Tài khoản chưa được cấp vai trò hợp lệ.", 403);
+        }
+        if (!password_get_info($storedPassword)["algo"]) {
+            $repository->updatePassword((int) $user["id"], password_hash($password, PASSWORD_DEFAULT));
+        }
+
+        $account = new Account(
+            (int) $user["id"],
+            (string) $user["username"],
+            (string) $user["fullname"],
+            $user["email"] === null ? null : (string) $user["email"],
+            (string) $user["role"],
+            true
+        );
+        if (!session_regenerate_id(true)) {
+            ApiAccess::respond("Không thể tạo phiên đăng nhập an toàn.", 500);
+        }
+        $_SESSION["user_id"] = (int) $user["id"];
+        $_SESSION["username"] = $account->username;
+        $_SESSION["full_name"] = $account->fullName;
+        $_SESSION["role"] = $role;
+        $_SESSION["auth_expires_at"] = time() + ApiAccess::TOKEN_LIFETIME_SECONDS;
+        $this->respond($this->userResponse($account, $role, session_id()));
+    }
+
+    private function logout(): never
+    {
+        $_SESSION = [];
+        session_destroy();
+        $this->respond(["status" => "success", "message" => "Đã đăng xuất."]);
+    }
+
+    private function userResponse(Account $user, string $role, ?string $accessToken = null): array
+    {
+        $response = [
+            "status" => "success",
+            "user" => [
+                "id" => $user->id,
+                "username" => $user->username,
+                "full_name" => $user->fullName,
+                "email" => $user->email ?? "",
+                "role" => $role,
+            ],
+        ];
+        if ($accessToken !== null) {
+            $response["access_token"] = $accessToken;
+        }
+        return $response;
+    }
+
+    private function respond(array $payload, int $statusCode = 200): never
+    {
+        http_response_code($statusCode);
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
