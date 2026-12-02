@@ -21,11 +21,23 @@ class Database {
         $this->conn = null;
         try {
             $host = $this->getConfigValue("AIRPORT_DB_HOST", "localhost");
+            $port = $this->getConfigValue("AIRPORT_DB_PORT", "");
             $db_name = $this->getConfigValue("AIRPORT_DB_NAME", "quanly_sanbay");
             $username = $this->getConfigValue("AIRPORT_DB_USER", "root");
             $password = $this->getConfigValue("AIRPORT_DB_PASSWORD", "");
+            $sslCa = $this->getConfigValue("AIRPORT_DB_SSL_CA", "");
+            $dsn = "mysql:host=" . $host . ";";
+            if ($port !== "") {
+                $dsn .= "port=" . $port . ";";
+            }
+            $dsn .= "dbname=" . $db_name . ";charset=utf8mb4";
+            $options = [];
+            if ($sslCa !== "") {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
+                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+            }
             // PDO là thư viện PHP kết nối cơ sở dữ liệu; utf8mb4 hỗ trợ đầy đủ tiếng Việt.
-            $this->conn = new PDO("mysql:host=" . $host . ";dbname=" . $db_name . ";charset=utf8mb4", $username, $password);
+            $this->conn = new PDO($dsn, $username, $password, $options);
             // Khi câu lệnh SQL lỗi, PDO ném lỗi để lớp gọi xử lý rõ ràng.
             $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             // Mỗi dòng kết quả truy vấn được trả về dưới dạng mảng có tên cột.
