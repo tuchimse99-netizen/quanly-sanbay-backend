@@ -19,9 +19,10 @@ final class ApiAccess
         date_default_timezone_set("Asia/Ho_Chi_Minh");
         $origin = (string) ($_SERVER["HTTP_ORIGIN"] ?? "");
         $configuredOrigins = getenv("AIRPORT_ALLOWED_ORIGINS");
+        $productionOrigins = ["https://ntt876x1.vercel.app"];
         $allowedOrigins = is_string($configuredOrigins) && trim($configuredOrigins) !== ""
-            ? array_filter(array_map("trim", explode(",", $configuredOrigins)))
-            : ["http://localhost:5173", "http://127.0.0.1:5173"];
+            ? array_merge($productionOrigins, array_filter(array_map("trim", explode(",", $configuredOrigins))))
+            : array_merge($productionOrigins, ["http://localhost:5173", "http://127.0.0.1:5173"]);
         if ($origin !== "" && in_array($origin, $allowedOrigins, true)) {
             header("Access-Control-Allow-Origin: " . $origin);
         }
