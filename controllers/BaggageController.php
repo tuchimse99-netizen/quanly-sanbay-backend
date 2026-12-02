@@ -133,7 +133,7 @@ final class BaggageController
             if ($db instanceof PDO && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log($exception);
+            error_log((string) $exception);
             if ($exception->getCode() === "23000") {
                 $this->respond("error", "Không thể lưu hành lý do dữ liệu liên kết không hợp lệ.", null, 409);
             }
@@ -142,7 +142,7 @@ final class BaggageController
             if ($db instanceof PDO && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Lỗi máy chủ khi xử lý hành lý.", null, 500);
         }
     }

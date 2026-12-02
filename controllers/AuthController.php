@@ -24,7 +24,7 @@ final class AuthController
             header("Allow: GET, POST, OPTIONS");
             ApiAccess::respond("Phương thức hoặc thao tác không được hỗ trợ.", 405);
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond(["status" => "error", "message" => "Không thể xử lý yêu cầu xác thực."], 500);
         }
     }

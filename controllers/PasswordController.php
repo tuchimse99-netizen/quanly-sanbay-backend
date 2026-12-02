@@ -47,7 +47,7 @@ final class PasswordController
             echo json_encode(["status" => "success", "message" => "Đã đổi mật khẩu."], JSON_UNESCAPED_UNICODE);
             exit;
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             ApiAccess::respond("Không thể đổi mật khẩu.", 500);
         }
     }

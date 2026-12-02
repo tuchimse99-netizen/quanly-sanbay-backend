@@ -64,7 +64,7 @@ final class ProfileController
             echo json_encode(["status" => "success", "message" => "Đã cập nhật hồ sơ."], JSON_UNESCAPED_UNICODE);
             exit;
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             ApiAccess::respond("Không thể xử lý hồ sơ tài khoản.", 500);
         }
     }

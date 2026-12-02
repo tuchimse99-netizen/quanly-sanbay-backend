@@ -33,7 +33,7 @@ class AnalyticsController
             $repository = new AnalyticsRepository($this->database->getConnection());
             $this->respond("success", "", 200, $repository->getReport());
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Không thể tải báo cáo và thống kê sân bay.", 500);
         }
     }

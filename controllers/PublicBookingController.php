@@ -59,7 +59,7 @@ final class PublicBookingController
             if ($db instanceof PDO && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log($exception);
+            error_log((string) $exception);
             if ($exception->getCode() === "23000") {
                 $this->respond("error", "Dữ liệu đã được xử lý hoặc bị trùng. Tải lại rồi thử lại.", null, 409);
             }
@@ -68,7 +68,7 @@ final class PublicBookingController
             if ($db instanceof PDO && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Lỗi máy chủ khi xử lý yêu cầu đặt vé.", null, 500);
         }
     }

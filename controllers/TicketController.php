@@ -285,7 +285,7 @@ class TicketController
             if ($db instanceof PDO && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log($exception);
+            error_log((string) $exception);
             if ($exception->getCode() === "23000") {
                 $this->respond("error", "Mã vé, mã đặt chỗ hoặc thông tin liên kết bị trùng hoặc không hợp lệ.", null, 409);
             }
@@ -295,7 +295,7 @@ class TicketController
             if ($db instanceof PDO && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Lỗi máy chủ khi xử lý vé.", null, 500);
         }
     }
@@ -367,7 +367,7 @@ class TicketController
             try {
                 $this->connection->rollBack();
             } catch (Throwable $exception) {
-                error_log($exception);
+                error_log((string) $exception);
             }
         }
         http_response_code($httpStatus);

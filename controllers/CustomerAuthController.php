@@ -75,10 +75,10 @@ final class CustomerAuthController
             if ($exception->getCode() === "23000") {
                 ApiAccess::respond("Email hoặc số điện thoại này đã được đăng ký, hoặc hồ sơ hành khách bị trùng.", 409);
             }
-            error_log($exception);
+            error_log((string) $exception);
             ApiAccess::respond("Không thể lưu tài khoản khách vào cơ sở dữ liệu.", 500);
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             ApiAccess::respond("Không thể xử lý yêu cầu tài khoản khách.", 500);
         }
     }

@@ -103,10 +103,10 @@ class AnnouncementController
                 "id" => $messageId,
             ]);
         } catch (PDOException $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Lỗi cơ sở dữ liệu khi xử lý thông báo.", 500);
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Lỗi máy chủ khi xử lý thông báo.", 500);
         }
     }

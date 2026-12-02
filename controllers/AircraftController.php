@@ -100,7 +100,7 @@ final class AircraftController
             }
             $this->respond("success", $message);
         } catch (PDOException $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             $mysqlErrorCode = $exception->errorInfo[1] ?? null;
             if ($exception->getCode() === "23000" && $mysqlErrorCode === 1062) {
                 $this->respond("error", "Mã đăng ký hoặc số serial đã tồn tại.", null, 409);
@@ -110,7 +110,7 @@ final class AircraftController
             }
             $this->respond("error", "Lỗi cơ sở dữ liệu khi xử lý máy bay.", null, 500);
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Lỗi máy chủ khi xử lý máy bay.", null, 500);
         }
     }

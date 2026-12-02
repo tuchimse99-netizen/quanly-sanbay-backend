@@ -93,13 +93,13 @@ class PassengerController
             }
             $this->respond("success", "Cập nhật hành khách thành công.");
         } catch (PDOException $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             if ($exception->getCode() === "23000") {
                 $this->respond("error", "CCCD/hộ chiếu đã tồn tại hoặc hành khách đang được vé tham chiếu.", null, 409);
             }
             $this->respond("error", "Lỗi cơ sở dữ liệu khi xử lý hành khách.", null, 500);
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Lỗi máy chủ khi xử lý hành khách.", null, 500);
         }
     }

@@ -147,7 +147,7 @@ final class StaffController
             if ($db instanceof PDO && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log($exception);
+            error_log((string) $exception);
             if ($exception->getCode() === "23000") {
                 $this->respond("error", "Tên đăng nhập đã tồn tại, mã nhân viên bị trùng hoặc tài khoản đã liên kết với hồ sơ khác.", null, 409);
             }
@@ -156,7 +156,7 @@ final class StaffController
             if ($db instanceof PDO && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Lỗi máy chủ khi xử lý nhân sự.", null, 500);
         }
     }

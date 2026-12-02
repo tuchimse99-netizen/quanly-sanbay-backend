@@ -94,7 +94,7 @@ final class ApiAccess
             $statement->execute([":id" => $id]);
             $account = $statement->fetch(PDO::FETCH_ASSOC);
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             self::respond("Không thể xác minh phiên đăng nhập. Vui lòng thử lại.", 503);
         }
 

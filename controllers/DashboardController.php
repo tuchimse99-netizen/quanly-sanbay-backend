@@ -33,7 +33,7 @@ class DashboardController
             $repository = new DashboardRepository($this->database->getConnection());
             $this->respond("success", "", 200, $repository->getOverview());
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Không thể tải dữ liệu tổng quan sân bay.", 500);
         }
     }

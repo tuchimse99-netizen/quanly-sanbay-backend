@@ -46,7 +46,7 @@ final class SettingsController
             if ($db instanceof PDO && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log($exception);
+            error_log((string) $exception);
             ApiAccess::respond("Không thể xử lý cài đặt sân bay.", 500);
         }
     }

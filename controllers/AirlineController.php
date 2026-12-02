@@ -77,13 +77,13 @@ final class AirlineController
             }
             $this->respond("success", "Đã cập nhật hãng hàng không.");
         } catch (PDOException $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             if ($exception->getCode() === "23000") {
                 $this->respond("error", "Mã hãng hàng không đã tồn tại hoặc hãng đang được tham chiếu.", null, 409);
             }
             $this->respond("error", "Lỗi cơ sở dữ liệu khi xử lý hãng hàng không.", null, 500);
         } catch (Throwable $exception) {
-            error_log($exception);
+            error_log((string) $exception);
             $this->respond("error", "Lỗi máy chủ khi xử lý hãng hàng không.", null, 500);
         }
     }
