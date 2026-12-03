@@ -13,7 +13,9 @@ final class CopilotChatController
     private const CONNECT_TIMEOUT_SECONDS = 10;
     private const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
     private const VERTEX_AI_EXPRESS_API_BASE_URL = "https://aiplatform.googleapis.com/v1/publishers/google/models/";
+    private const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
     private const DEFAULT_MODEL = "gemini-2.5-flash";
+    private const OPENROUTER_DEFAULT_MODEL = "openrouter/free";
     private const FALLBACK_MODEL = "gemini-3.5-flash-lite";
     private const BOOKING_TERMS = [
         "dat ve", "mua ve", "ve may bay", "dat cho", "dat chuyen", "tim chuyen", "chon chuyen",
@@ -72,7 +74,7 @@ final class CopilotChatController
         if (!$this->isConfigured()) {
             $this->respond(
                 "error",
-                "Máy chủ chưa cấu hình Gemini. Hãy đặt AI_API_KEY trong biến môi trường.",
+                "Máy chủ chưa cấu hình trợ lý AI. Hãy đặt AI_API_KEY trong biến môi trường.",
                 null,
                 503
             );
@@ -102,7 +104,7 @@ final class CopilotChatController
                 "reply" => $this->getOutOfScopeReply($latestUserMessage, $publicAccess),
             ]);
         }
-        $reply = $this->runGemini($messages, $publicAccess);
+        $reply = $this->runProvider($messages, $publicAccess);
         $this->respond("success", "", ["reply" => $reply]);
     }
 
@@ -115,47 +117,41 @@ final class CopilotChatController
             && trim($apiKey) !== "";
     }
 
-    private function getModel(): string
+    private function getModel(string $apiKey): string
     {
         $configuredModel = getenv("AI_MODEL");
-        return is_string($configuredModel) && trim($configuredModel) !== ""
-            ? trim($configuredModel)
+        if (is_string($configuredModel) && trim($configuredModel) !== "") {
+            return trim($configuredModel);
+        }
+        return str_starts_with($apiKey, "sk-or-")
+            ? self::OPENROUTER_DEFAULT_MODEL
             : self::DEFAULT_MODEL;
     }
 
-    private function runGemini(array $messages, bool $publicAccess): string
+    private function runProvider(array $messages, bool $publicAccess): string
     {
         $apiKey = trim((string) getenv("AI_API_KEY"));
-        $model = $this->getModel();
-        $payload = json_encode([
-            "systemInstruction" => [
-                "parts" => [["text" => $this->buildSystemPrompt($publicAccess)]],
-            ],
-            "contents" => array_map(
-                static fn (array $message): array => [
-                    "role" => $message["role"] === "assistant" ? "model" : "user",
-                    "parts" => [["text" => $message["content"]]],
-                ],
-                array_slice($messages, -6)
-            ),
-        ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        $isOpenRouter = str_starts_with($apiKey, "sk-or-");
+        $providerName = $isOpenRouter ? "OpenRouter" : "Gemini";
+        $model = $this->getModel($apiKey);
+        $payload = $this->encodeProviderPayload($model, $messages, $publicAccess, $isOpenRouter);
         if (!is_string($payload)) {
-            error_log("Could not encode the Gemini chatbot request.");
+            error_log("Could not encode the chatbot request.");
             $this->respond("error", "Không thể chuẩn bị câu hỏi cho trợ lý AI.", null, 500);
         }
 
         $models = [$model];
-        if ($model !== self::FALLBACK_MODEL) {
+        if (!$isOpenRouter && $model !== self::FALLBACK_MODEL) {
             $models[] = self::FALLBACK_MODEL;
         }
 
         foreach ($models as $index => $requestModel) {
-            $requestConfig = $this->getGeminiRequestConfig($requestModel, $apiKey);
+            $requestConfig = $this->getProviderRequestConfig($requestModel, $apiKey);
             $responseBody = "";
             $responseTooLarge = false;
             $curl = curl_init($requestConfig["url"]);
             if ($curl === false) {
-                error_log("Could not initialize cURL for the Gemini chatbot request.");
+                error_log("Could not initialize cURL for the " . $providerName . " chatbot request.");
                 $this->respond("error", "Máy chủ chưa thể kết nối trợ lý AI.", null, 503);
             }
             curl_setopt_array($curl, [
@@ -184,36 +180,38 @@ final class CopilotChatController
 
             if ($requestSucceeded === false) {
                 if ($responseTooLarge) {
-                    error_log("Gemini chatbot response exceeded the size limit.");
+                    error_log($providerName . " chatbot response exceeded the size limit.");
                     $this->respond("error", "Câu trả lời của trợ lý vượt quá giới hạn.", null, 502);
                 }
                 $detail = $this->getSafeProviderErrorMessage("", $curlErrorMessage);
-                error_log("Gemini chatbot request failed with cURL error " . $curlError . ": " . $detail . ".");
+                error_log($providerName . " chatbot request failed with cURL error " . $curlError . ": " . $detail . ".");
                 $timedOut = $curlError === CURLE_OPERATION_TIMEDOUT;
                 $this->respond(
                     "error",
-                    "Gemini API lỗi cURL {$curlError}: {$detail}",
+                    "{$providerName} API lỗi cURL {$curlError}: {$detail}",
                     null,
                     $timedOut ? 504 : 502
                 );
             }
-            if (in_array($httpStatus, [404, 503], true) && $index < count($models) - 1) {
+            if (!$isOpenRouter && in_array($httpStatus, [404, 503], true) && $index < count($models) - 1) {
                 error_log("Gemini model " . $requestModel . " returned HTTP " . $httpStatus . "; trying fallback model.");
                 continue;
             }
             if ($httpStatus < 200 || $httpStatus >= 300) {
                 $detail = $this->getSafeProviderErrorMessage($responseBody, "");
-                error_log("Gemini chatbot returned HTTP status " . $httpStatus . ": " . $detail . ".");
-                $message = "Gemini API lỗi HTTP {$httpStatus}: {$detail}";
+                error_log($providerName . " chatbot returned HTTP status " . $httpStatus . ": " . $detail . ".");
+                $message = "{$providerName} API lỗi HTTP {$httpStatus}: {$detail}";
                 if ($httpStatus === 429) {
                     $this->respond("error", $message, null, 429);
                 }
                 $this->respond("error", $message, null, 502);
             }
 
-            $reply = $this->extractReply($responseBody);
+            $reply = $isOpenRouter
+                ? $this->extractOpenRouterReply($responseBody)
+                : $this->extractReply($responseBody);
             if ($reply === null) {
-                error_log("Gemini chatbot returned an invalid or empty response.");
+                error_log($providerName . " chatbot returned an invalid or empty response.");
                 $this->respond("error", "Trợ lý AI chưa trả về câu trả lời hợp lệ.", null, 502);
             }
             return $reply;
@@ -222,8 +220,50 @@ final class CopilotChatController
         $this->respond("error", "Trợ lý AI chưa thể xử lý yêu cầu.", null, 502);
     }
 
-    private function getGeminiRequestConfig(string $model, string $apiKey): array
+    private function encodeProviderPayload(string $model, array $messages, bool $publicAccess, bool $isOpenRouter): string|false
     {
+        $systemPrompt = $this->buildSystemPrompt($publicAccess);
+        $recentMessages = array_slice($messages, -6);
+        if ($isOpenRouter) {
+            $requestMessages = [["role" => "system", "content" => $systemPrompt]];
+            foreach ($recentMessages as $message) {
+                $requestMessages[] = [
+                    "role" => $message["role"],
+                    "content" => $message["content"],
+                ];
+            }
+            return json_encode(
+                ["model" => $model, "messages" => $requestMessages],
+                JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+            );
+        }
+
+        return json_encode([
+            "systemInstruction" => [
+                "parts" => [["text" => $systemPrompt]],
+            ],
+            "contents" => array_map(
+                static fn (array $message): array => [
+                    "role" => $message["role"] === "assistant" ? "model" : "user",
+                    "parts" => [["text" => $message["content"]]],
+                ],
+                $recentMessages
+            ),
+        ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    private function getProviderRequestConfig(string $model, string $apiKey): array
+    {
+        if (str_starts_with($apiKey, "sk-or-")) {
+            return [
+                "url" => self::OPENROUTER_API_URL,
+                "headers" => [
+                    "Authorization: Bearer " . $apiKey,
+                    "Content-Type: application/json",
+                ],
+            ];
+        }
+
         $isVertexAiExpressKey = str_starts_with($apiKey, "AQ.");
         $baseUrl = $isVertexAiExpressKey
             ? self::VERTEX_AI_EXPRESS_API_BASE_URL
@@ -245,14 +285,18 @@ final class CopilotChatController
         $result = json_decode($responseBody, true);
         $message = $result["error"]["message"] ?? $curlError;
         if (!is_string($message) || trim($message) === "") {
-            return "Google did not provide an error message.";
+            return "The provider did not provide an error message.";
         }
 
         $sanitized = preg_replace('/[\x00-\x1F\x7F]+/u', " ", trim($message));
         if (is_string($sanitized)) {
             $message = $sanitized;
         }
-        $message = preg_replace('/AIza[0-9A-Za-z_-]{20,}/', "[redacted API key]", $message) ?? $message;
+        $message = preg_replace(
+            '/(?:AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z_-]+|sk-or-[0-9A-Za-z_-]+)/',
+            "[redacted API key]",
+            $message
+        ) ?? $message;
         return mb_substr(trim($message), 0, self::MAX_PROVIDER_ERROR_LENGTH, "UTF-8");
     }
 
@@ -367,6 +411,18 @@ final class CopilotChatController
             }
         }
         $reply = trim(implode("", $textParts));
+        return $reply !== "" ? $reply : null;
+    }
+
+    private function extractOpenRouterReply(string $responseBody): ?string
+    {
+        $result = json_decode($responseBody, true);
+        $reply = $result["choices"][0]["message"]["content"] ?? null;
+        if (!is_string($reply)) {
+            return null;
+        }
+
+        $reply = trim($reply);
         return $reply !== "" ? $reply : null;
     }
 
