@@ -12,6 +12,7 @@ final class CopilotChatController
     private const REQUEST_TIMEOUT_SECONDS = 45;
     private const CONNECT_TIMEOUT_SECONDS = 10;
     private const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
+    private const VERTEX_AI_EXPRESS_API_BASE_URL = "https://aiplatform.googleapis.com/v1/publishers/google/models/";
     private const DEFAULT_MODEL = "gemini-2.5-flash";
     private const FALLBACK_MODEL = "gemini-3.5-flash-lite";
     private const BOOKING_TERMS = [
@@ -149,10 +150,10 @@ final class CopilotChatController
         }
 
         foreach ($models as $index => $requestModel) {
+            $requestConfig = $this->getGeminiRequestConfig($requestModel, $apiKey);
             $responseBody = "";
             $responseTooLarge = false;
-            $url = self::GEMINI_API_BASE_URL . rawurlencode($requestModel) . ":generateContent";
-            $curl = curl_init($url);
+            $curl = curl_init($requestConfig["url"]);
             if ($curl === false) {
                 error_log("Could not initialize cURL for the Gemini chatbot request.");
                 $this->respond("error", "Máy chủ chưa thể kết nối trợ lý AI.", null, 503);
@@ -160,10 +161,7 @@ final class CopilotChatController
             curl_setopt_array($curl, [
                 CURLOPT_POST => true,
                 CURLOPT_POSTFIELDS => $payload,
-                CURLOPT_HTTPHEADER => [
-                    "x-goog-api-key: " . $apiKey,
-                    "Content-Type: application/json",
-                ],
+                CURLOPT_HTTPHEADER => $requestConfig["headers"],
                 CURLOPT_RETURNTRANSFER => false,
                 CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT_SECONDS,
                 CURLOPT_TIMEOUT => self::REQUEST_TIMEOUT_SECONDS,
@@ -222,6 +220,24 @@ final class CopilotChatController
         }
 
         $this->respond("error", "Trợ lý AI chưa thể xử lý yêu cầu.", null, 502);
+    }
+
+    private function getGeminiRequestConfig(string $model, string $apiKey): array
+    {
+        $isVertexAiExpressKey = str_starts_with($apiKey, "AQ.");
+        $baseUrl = $isVertexAiExpressKey
+            ? self::VERTEX_AI_EXPRESS_API_BASE_URL
+            : self::GEMINI_API_BASE_URL;
+        $url = $baseUrl . rawurlencode($model) . ":generateContent";
+        $headers = ["Content-Type: application/json"];
+
+        if ($isVertexAiExpressKey) {
+            $url .= "?key=" . rawurlencode($apiKey);
+        } else {
+            $headers[] = "x-goog-api-key: " . $apiKey;
+        }
+
+        return ["url" => $url, "headers" => $headers];
     }
 
     private function getSafeProviderErrorMessage(string $responseBody, string $curlError): string
