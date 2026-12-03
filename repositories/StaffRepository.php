@@ -145,7 +145,7 @@ final class StaffRepository
              VALUES (:code, :name, :position, :shift, :phone, :status, :account_id, :photo)"
         );
         $statement->execute([
-            ":code" => "TMP-" . bin2hex(random_bytes(12)),
+            ":code" => "TMP-" . bin2hex(random_bytes(8)),
             ":name" => $staff->name,
             ":position" => $staff->position,
             ":shift" => $staff->shift,
