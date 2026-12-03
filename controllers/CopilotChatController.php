@@ -50,10 +50,6 @@ final class CopilotChatController
         "xin chao", "toi", "ban", "khong", "duoc", "muon", "cach", "bao nhieu", "la gi",
         "the nao", "hom nay", "giai thich", "giup toi", "lam sao", "thoi tiet",
     ];
-    private const PUBLIC_RATE_LIMIT_PER_MINUTE = 5;
-    private const PUBLIC_RATE_LIMIT_PER_HOUR = 30;
-    private const PUBLIC_RATE_LIMIT_MAX_IPS = 5000;
-    private const PUBLIC_RATE_LIMIT_FILE = "airport_copilot_public_rate_limits.json";
 
     public function handle(string $method, bool $publicAccess = false): void
     {
@@ -91,7 +87,13 @@ final class CopilotChatController
 
         $messages = $this->validateMessages($request->messages);
         if ($publicAccess) {
-            $this->enforcePublicRateLimit();
+            PublicApiRateLimiter::enforce(
+                "airport_copilot_public_rate_limits.json",
+                15,
+                30,
+                "Bạn đã gửi quá nhiều câu hỏi. Vui lòng thử lại sau.",
+                "Copilot chatbot"
+            );
         }
         $this->enforceRateLimit();
 
@@ -490,120 +492,6 @@ final class CopilotChatController
         }
         $limit["count"] = (int) $limit["count"] + 1;
         $_SESSION["copilot_chat_rate_limit"] = $limit;
-    }
-
-    private function enforcePublicRateLimit(): void
-    {
-        $clientIp = trim((string) ($_SERVER["REMOTE_ADDR"] ?? ""));
-        if (filter_var($clientIp, FILTER_VALIDATE_IP) === false) {
-            error_log("Public Copilot chatbot request has no valid remote IP.");
-            $this->respond("error", "Máy chủ chưa thể xác định kết nối của bạn.", null, 503);
-        }
-
-        $path = rtrim(sys_get_temp_dir(), "\\/") . DIRECTORY_SEPARATOR . self::PUBLIC_RATE_LIMIT_FILE;
-        $file = @fopen($path, "c+");
-        if (!is_resource($file)) {
-            $this->failPublicRateLimit($file);
-        }
-        if (!flock($file, LOCK_EX)) {
-            $this->failPublicRateLimit($file);
-        }
-
-        $metadata = fstat($file);
-        if (!is_array($metadata) || ($metadata["size"] ?? 0) > 1048576 || !rewind($file)) {
-            $this->failPublicRateLimit($file);
-        }
-        $contents = stream_get_contents($file);
-        if (!is_string($contents)) {
-            $this->failPublicRateLimit($file);
-        }
-        $rateLimits = $contents === "" ? [] : json_decode($contents, true);
-        if (!is_array($rateLimits) || ($contents !== "" && json_last_error() !== JSON_ERROR_NONE)) {
-            $this->failPublicRateLimit($file);
-        }
-
-        $now = time();
-        $minuteBucket = intdiv($now, 60);
-        $hourBucket = intdiv($now, 3600);
-        $activeLimits = [];
-        foreach ($rateLimits as $ipHash => $entry) {
-            if (
-                !is_string($ipHash)
-                || preg_match('/^[a-f0-9]{64}$/', $ipHash) !== 1
-                || !is_array($entry)
-                || !isset($entry["minuteBucket"], $entry["minuteCount"], $entry["hourBucket"], $entry["hourCount"])
-                || !is_int($entry["minuteBucket"])
-                || !is_int($entry["minuteCount"])
-                || !is_int($entry["hourBucket"])
-                || !is_int($entry["hourCount"])
-            ) {
-                $this->failPublicRateLimit($file);
-            }
-            if ($entry["hourBucket"] === $hourBucket) {
-                $activeLimits[$ipHash] = $entry;
-            }
-        }
-
-        $ipHash = hash("sha256", $clientIp);
-        $entry = $activeLimits[$ipHash] ?? [
-            "minuteBucket" => $minuteBucket,
-            "minuteCount" => 0,
-            "hourBucket" => $hourBucket,
-            "hourCount" => 0,
-        ];
-        if ($entry["minuteBucket"] !== $minuteBucket) {
-            $entry["minuteBucket"] = $minuteBucket;
-            $entry["minuteCount"] = 0;
-        }
-        if ($entry["hourBucket"] !== $hourBucket) {
-            $entry["hourBucket"] = $hourBucket;
-            $entry["hourCount"] = 0;
-        }
-
-        if (
-            $entry["minuteCount"] >= self::PUBLIC_RATE_LIMIT_PER_MINUTE
-            || $entry["hourCount"] >= self::PUBLIC_RATE_LIMIT_PER_HOUR
-        ) {
-            flock($file, LOCK_UN);
-            fclose($file);
-            $this->respond("error", "Bạn đã gửi quá nhiều câu hỏi. Vui lòng thử lại sau.", null, 429);
-        }
-        if (!isset($activeLimits[$ipHash]) && count($activeLimits) >= self::PUBLIC_RATE_LIMIT_MAX_IPS) {
-            $this->failPublicRateLimit($file);
-        }
-
-        $entry["minuteCount"]++;
-        $entry["hourCount"]++;
-        $activeLimits[$ipHash] = $entry;
-        $encodedLimits = json_encode($activeLimits);
-        if (!is_string($encodedLimits) || strlen($encodedLimits) > 1048576 || !ftruncate($file, 0) || !rewind($file)) {
-            $this->failPublicRateLimit($file);
-        }
-        $written = 0;
-        $encodedLength = strlen($encodedLimits);
-        while ($written < $encodedLength) {
-            $bytesWritten = fwrite($file, substr($encodedLimits, $written));
-            if (!is_int($bytesWritten) || $bytesWritten < 1) {
-                $this->failPublicRateLimit($file);
-            }
-            $written += $bytesWritten;
-        }
-        if (!fflush($file)) {
-            $this->failPublicRateLimit($file);
-        }
-
-        flock($file, LOCK_UN);
-        fclose($file);
-    }
-
-    private function failPublicRateLimit(mixed $file): never
-    {
-        if (is_resource($file)) {
-            flock($file, LOCK_UN);
-            fclose($file);
-        }
-        error_log("Could not read or update public Copilot chatbot rate limits.");
-        $this->respond("error", "Máy chủ chưa thể kiểm tra giới hạn lượt hỏi. Vui lòng thử lại sau.", null, 503);
     }
 
     private function systemPrompt(bool $publicAccess): string

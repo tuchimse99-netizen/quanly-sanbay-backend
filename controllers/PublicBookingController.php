@@ -15,6 +15,15 @@ final class PublicBookingController
             http_response_code(204);
             return;
         }
+        if ($method === "POST" && !$manage) {
+            PublicApiRateLimiter::enforce(
+                "airport_public_booking_rate_limits.json",
+                5,
+                null,
+                "Bạn đã gửi quá nhiều yêu cầu đặt vé. Vui lòng thử lại sau.",
+                "booking"
+            );
+        }
 
         $db = null;
         try {
