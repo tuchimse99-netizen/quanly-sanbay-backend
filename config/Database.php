@@ -31,7 +31,7 @@ class Database {
                 $dsn .= "port=" . $port . ";";
             }
             $dsn .= "dbname=" . $db_name . ";charset=utf8mb4";
-            $options = [];
+            $options = [PDO::ATTR_PERSISTENT => true];
             if ($sslCa !== "") {
                 $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
                 $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
@@ -42,7 +42,21 @@ class Database {
             $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             // Mỗi dòng kết quả truy vấn được trả về dưới dạng mảng có tên cột.
             $this->conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+            // Kết nối persistent giữ trạng thái giữa request, nên dọn transaction bị bỏ dở trước khi dùng lại.
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
             $this->conn->exec("SET time_zone = '+07:00'");
+            $connection = $this->conn;
+            register_shutdown_function(static function () use ($connection) {
+                try {
+                    if ($connection->inTransaction()) {
+                        $connection->rollBack();
+                    }
+                } catch (Throwable $exception) {
+                    error_log("Không thể rollback transaction trên kết nối PDO persistent: " . $exception->getMessage());
+                }
+            });
         } catch(PDOException $exception) {
             // Giữ lỗi gốc làm nguyên nhân để lập trình viên tra log, nhưng báo lỗi thân thiện ra ngoài.
             throw new RuntimeException("Không thể kết nối cơ sở dữ liệu.", 0, $exception);
