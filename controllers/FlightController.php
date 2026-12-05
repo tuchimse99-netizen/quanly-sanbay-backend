@@ -54,7 +54,7 @@ class FlightController
                     }
                 }
                 unset($record);
-                (new BaggageRepository($db))->completeLoadedForFlights($arrivedFlightCodes);
+                $this->completeArrivedBaggage($db, $arrivedFlightCodes);
                 $this->respond("success", "", $flights);
             }
 
@@ -243,7 +243,7 @@ class FlightController
                 "gio_khoihanh" => $flight->gio_khoihanh,
                 "gio_hacanh" => $flight->gio_hacanh,
             ]) === "Da den") {
-                (new BaggageRepository($db))->completeLoadedForFlights([$flight->ma_chuyenbay]);
+                $this->completeArrivedBaggage($db, [$flight->ma_chuyenbay]);
             }
             $db->commit();
             $this->respond("success", $message);
@@ -299,6 +299,33 @@ class FlightController
         }
 
         return (string) $flight["trang_thai"];
+    }
+
+    private function completeArrivedBaggage(PDO $db, array $flightCodes): void
+    {
+        try {
+            (new BaggageRepository($db))->completeLoadedForFlights($flightCodes);
+        } catch (PDOException $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log((string) $exception);
+            $driverErrorCode = (int) ($exception->errorInfo[1] ?? 0);
+            if (in_array($driverErrorCode, [1265, 1366], true)) {
+                $this->respond(
+                    "error",
+                    "Không thể đồng bộ hành lý vì cơ sở dữ liệu chưa áp dụng migration 20261205_baggage_flight_completion_status.sql. Hãy cập nhật enum hanh_ly.trang_thai.",
+                    null,
+                    500
+                );
+            }
+            $this->respond(
+                "error",
+                "Không thể đồng bộ hành lý. Kiểm tra các cột hanh_ly.ve_maybay_id, ve_maybay.id và ve_maybay.ma_chuyenbay.",
+                null,
+                500
+            );
+        }
     }
 
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): void
