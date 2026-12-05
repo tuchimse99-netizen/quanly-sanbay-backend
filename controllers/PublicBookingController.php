@@ -42,7 +42,10 @@ final class PublicBookingController
                         $this->respond("error", "Mã chuyến bay không hợp lệ.", null, 400);
                     }
                     $flight = $repository->findFlightForSeatMap(trim($flightCode));
-                    if (!$flight || $flight["trang_thai"] === "Huy" || strtotime((string) $flight["gio_khoihanh"]) <= time()) {
+                    if (!$flight || !SeatPricing::isBookingOpen(
+                        (string) $flight["trang_thai"],
+                        (string) $flight["gio_khoihanh"]
+                    )) {
                         $this->respond("error", "Chuyến bay không còn nhận đặt chỗ.", null, 404);
                     }
                     $capacity = SeatPricing::effectiveCapacity($flight["so_ghe"]);
@@ -565,8 +568,8 @@ final class PublicBookingController
         if (!$flight) {
             $this->respond("error", "Không tìm thấy chuyến bay được chọn.", null, 404);
         }
-        if ($flight["trang_thai"] === "Huy" || strtotime((string) $flight["gio_khoihanh"]) <= time()) {
-            $this->respond("error", "Chuyến bay đã hủy hoặc đã khởi hành, không thể đặt vé.", null, 409);
+        if (!SeatPricing::isBookingOpen((string) $flight["trang_thai"], (string) $flight["gio_khoihanh"])) {
+            $this->respond("error", "Chuyến bay đã hủy hoặc chỉ còn 30 phút trở xuống; không thể đặt vé.", null, 409);
         }
         $flight["suc_chua"] = SeatPricing::effectiveCapacity($flight["suc_chua"]);
         return $flight;

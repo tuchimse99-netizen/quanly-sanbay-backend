@@ -97,12 +97,17 @@ final class SeatPricing
             return false;
         }
 
-        $timezone = new DateTimeZone("Asia/Ho_Chi_Minh");
-        $departure = new DateTimeImmutable($departureAt, $timezone);
-        $currentTime = ($now ?? new DateTimeImmutable("now", $timezone))->setTimezone($timezone);
-        $secondsUntilDeparture = $departure->getTimestamp() - $currentTime->getTimestamp();
+        $secondsUntilDeparture = self::secondsUntilDeparture($departureAt, $now);
 
-        return $secondsUntilDeparture > 0 && $secondsUntilDeparture <= 7200;
+        return $secondsUntilDeparture > 1800 && $secondsUntilDeparture <= 7200;
+    }
+
+    public static function isBookingOpen(
+        string $flightStatus,
+        string $departureAt,
+        ?DateTimeImmutable $now = null
+    ): bool {
+        return $flightStatus !== "Huy" && self::secondsUntilDeparture($departureAt, $now) > 1800;
     }
 
     public static function priceForFlightClass(
@@ -135,10 +140,20 @@ final class SeatPricing
         $departureAt = (string) ($flight["gio_khoihanh"] ?? "");
 
         return [
+            "is_booking_open" => self::isBookingOpen($status, $departureAt),
             "is_last_minute_discount" => self::isLastMinuteDiscount($status, $departureAt),
             "discount_percent" => 20,
             "original_prices" => self::PRICES,
             "discounted_prices" => $discountedPrices,
         ];
+    }
+
+    private static function secondsUntilDeparture(string $departureAt, ?DateTimeImmutable $now): int
+    {
+        $timezone = new DateTimeZone("Asia/Ho_Chi_Minh");
+        $departure = new DateTimeImmutable($departureAt, $timezone);
+        $currentTime = ($now ?? new DateTimeImmutable("now", $timezone))->setTimezone($timezone);
+
+        return $departure->getTimestamp() - $currentTime->getTimestamp();
     }
 }

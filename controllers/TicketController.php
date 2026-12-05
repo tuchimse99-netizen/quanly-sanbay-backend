@@ -191,13 +191,26 @@ class TicketController
                 $this->respond("error", "Không tìm thấy chuyến bay được chọn.", null, 400);
             }
             $keepingCurrentFlight = $action === "update" && $currentTicket["ma_chuyenbay"] === $flightCode;
-            if (!$keepingCurrentFlight && ($flight["trang_thai"] === "Huy" || strtotime($flight["gio_khoihanh"]) <= time())) {
-                $this->respond("error", "Không thể tạo hoặc chuyển vé sang chuyến bay đã hủy hoặc đã khởi hành.", null, 409);
+            if (!$keepingCurrentFlight && !SeatPricing::isBookingOpen(
+                (string) $flight["trang_thai"],
+                (string) $flight["gio_khoihanh"]
+            )) {
+                $this->respond("error", "Chỉ có thể bán vé khi chuyến bay còn hơn 30 phút và chưa bị hủy.", null, 409);
             }
 
             $db->beginTransaction();
             if (!$repository->lockFlight($flightCode)) {
                 $this->respond("error", "Chuyến bay không còn tồn tại.", null, 409);
+            }
+            $flight = $repository->findFlight($flightCode);
+            if (!$flight) {
+                $this->respond("error", "Chuyến bay không còn tồn tại.", null, 409);
+            }
+            if (!$keepingCurrentFlight && !SeatPricing::isBookingOpen(
+                (string) $flight["trang_thai"],
+                (string) $flight["gio_khoihanh"]
+            )) {
+                $this->respond("error", "Chỉ có thể bán vé khi chuyến bay còn hơn 30 phút và chưa bị hủy.", null, 409);
             }
 
             $capacity = SeatPricing::effectiveCapacity($repository->findCapacity($flightCode));

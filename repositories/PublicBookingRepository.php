@@ -86,7 +86,6 @@ final class PublicBookingRepository
             $flight["suc_chua"] = (int) $flight["suc_chua"];
             $flight["so_ve_da_dat"] = (int) $flight["so_ve_da_dat"];
             $flight += SeatPricing::flightFareDetails($flight);
-            unset($flight["trang_thai_lich"]);
         }
         unset($flight);
 
