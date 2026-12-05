@@ -39,7 +39,7 @@ final class AuthController
         if ($user === null || !$user->active) {
             ApiAccess::respond("Tài khoản đã bị khóa hoặc không còn tồn tại. Vui lòng đăng nhập lại.", 401);
         }
-        if ($user->role === "staff" && !$repository->hasActiveStaffRecord($userId)) {
+        if (ApiAccess::canonicalRole($user->role) === "Nhân viên" && !$repository->hasActiveStaffRecord($userId)) {
             ApiAccess::respond("Hồ sơ nhân sự đã ngừng hoạt động. Vui lòng liên hệ quản trị viên.", 401);
         }
 
@@ -78,7 +78,8 @@ final class AuthController
         if ((int) $user["is_active"] !== 1) {
             ApiAccess::respond("Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.", 401);
         }
-        if ((string) $user["role"] === "staff" && !$repository->hasActiveStaffRecord((int) $user["id"])) {
+        if (ApiAccess::canonicalRole((string) $user["role"]) === "Nhân viên"
+            && !$repository->hasActiveStaffRecord((int) $user["id"])) {
             ApiAccess::respond("Hồ sơ nhân sự đã ngừng hoạt động. Vui lòng liên hệ quản trị viên.", 401);
         }
 

@@ -88,7 +88,11 @@ final class ApiAccess
                  LEFT JOIN nhan_su s ON s.taikhoan_id = a.id
                  WHERE a.id = :id
                    AND a.is_active = 1
-                   AND (a.role <> 'staff' OR s.id IS NULL OR s.trang_thai = 'Active')
+                   AND (
+                       LOWER(REPLACE(REPLACE(TRIM(a.role), '_', ' '), '-', ' '))
+                           NOT IN ('staff', 'employee', 'nhan vien', 'nhân viên')
+                       OR (s.id IS NOT NULL AND s.trang_thai = 'Active')
+                   )
                  LIMIT 1"
             );
             $statement->execute([":id" => $id]);
@@ -160,7 +164,9 @@ final class ApiAccess
     {
         // Chuẩn hóa chữ hoa/thường và khoảng trắng để nhận các cách ghi role tương đương.
         $normalized = mb_strtolower(trim($role), "UTF-8");
-        if (in_array($normalized, ["admin", "administrator", "chủ", "chu", "chủ sân bay", "chu san bay"], true)) {
+        $normalized = preg_replace('/[_-]+/u', ' ', $normalized) ?? $normalized;
+        $normalized = preg_replace('/\s+/u', ' ', $normalized) ?? $normalized;
+        if (in_array($normalized, ["admin", "administrator", "owner", "chủ", "chu", "chủ sân bay", "chu san bay"], true)) {
             return "Administrator";
         }
         if (in_array($normalized, ["staff", "employee", "nhân viên", "nhan vien"], true)) {

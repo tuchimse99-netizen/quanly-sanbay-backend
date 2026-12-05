@@ -15,7 +15,7 @@ class PassengerController
     }
 
     /** Chọn nhánh xử lý theo HTTP method và action gửi trong JSON. */
-    public function handle(string $method): void
+    public function handle(string $method, string $role): void
     {
         // OPTIONS là bước kiểm tra quyền gọi từ trình duyệt, không phải thao tác hồ sơ.
         if ($method === "OPTIONS") {
@@ -27,7 +27,23 @@ class PassengerController
             $repository = new PassengerRepository($this->database->getConnection());
 
             if ($method === "GET") {
-                $this->respond("success", "", $repository->findAll());
+                if ($role !== "Administrator" && (isset($_GET["id"]) || isset($_GET["detail"]))) {
+                    $this->respond("error", "Bạn không có quyền xem chi tiết hồ sơ hành khách.", null, 403);
+                }
+                $passengers = $repository->findAll();
+                if ($role !== "Administrator") {
+                    foreach ($passengers as &$passenger) {
+                        $identity = (string) $passenger["cccd_passport"];
+                        $passenger["cccd_passport"] = $identity === ""
+                            ? ""
+                            : "•••••••" . mb_substr($identity, -4, null, "UTF-8");
+                        $passenger["so_dien_thoai"] = null;
+                        $passenger["email"] = null;
+                        unset($passenger["anh_chan_dung"]);
+                    }
+                    unset($passenger);
+                }
+                $this->respond("success", "", $passengers);
             }
 
             if ($method !== "POST") {
@@ -61,7 +77,7 @@ class PassengerController
                     $this->respond("error", "Không tìm thấy hành khách cần xóa.", null, 404);
                 }
                 if ($repository->hasTickets($passengerCode)) {
-                    $this->respond("error", "Không thể xóa hành khách đang được vé tham chiếu.", null, 409);
+                    $this->respond("error", "Không thể xóa hành khách đang có vé hoặc lịch sử chuyến bay", null, 409);
                 }
                 $repository->deleteById($id);
                 $this->respond("success", "Xóa hành khách thành công.");
@@ -94,6 +110,9 @@ class PassengerController
             $this->respond("success", "Cập nhật hành khách thành công.");
         } catch (PDOException $exception) {
             error_log((string) $exception);
+            if ($exception->getCode() === "23000" && ($exception->errorInfo[1] ?? null) === 1451) {
+                $this->respond("error", "Không thể xóa hành khách đang có vé hoặc lịch sử chuyến bay", null, 409);
+            }
             if ($exception->getCode() === "23000") {
                 $this->respond("error", "CCCD/hộ chiếu đã tồn tại hoặc hành khách đang được vé tham chiếu.", null, 409);
             }
