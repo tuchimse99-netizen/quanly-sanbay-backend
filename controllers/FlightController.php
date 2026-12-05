@@ -208,7 +208,7 @@ class FlightController
                     $data->gio_hacanh,
                     $action === "update" ? $flightId : 0
                 )) {
-                    $this->respond("error", "Tàu bay đã được phân công cho một chuyến bay trùng thời gian.", null, 409);
+                    $this->respond("error", "Máy bay đã được phân công cho một chuyến bay trùng thời gian.", null, 409);
                 }
             }
 
