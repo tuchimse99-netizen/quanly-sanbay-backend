@@ -84,7 +84,7 @@ final class BaggageRepository
     public function findBaggageForUpdate(int $id): ?array
     {
         $statement = $this->connection->prepare(
-            "SELECT id, ve_maybay_id, loai, trong_luong, trang_thai
+            "SELECT id, ve_maybay_id, loai, trong_luong, trang_thai, ghi_chu
              FROM hanh_ly WHERE id = :id LIMIT 1 FOR UPDATE"
         );
         $statement->execute([":id" => $id]);

@@ -114,9 +114,27 @@ final class BaggageController
                 $db->rollBack();
                 $this->respond("error", "Chỉ được đưa hành lý lên máy bay khi vé tương ứng đã check-in.", null, 409);
             }
+            if (
+                $status === "That lac"
+                && $status !== $currentStatus
+                && !in_array($currentStatus, ["Da len may bay", "Da hoan thanh chuyen bay"], true)
+            ) {
+                $db->rollBack();
+                $this->respond("error", "Chỉ có thể báo thất lạc hành lý đã lên máy bay hoặc đã hoàn thành chuyến bay.", null, 409);
+            }
             if (!$this->isAllowedStatusTransition($currentStatus, $status)) {
                 $db->rollBack();
                 $this->respond("error", "Trạng thái hành lý không thể chuyển theo bước này.", null, 409);
+            }
+            if ($currentStatus === "That lac" && $status === "Da hoan thanh chuyen bay") {
+                $note = $note ?? $currentBaggage["ghi_chu"];
+                $foundAt = (new DateTimeImmutable("now", new DateTimeZone("Asia/Ho_Chi_Minh")))
+                    ->format("Y-m-d H:i:s");
+                $note = trim(($note === null ? "" : $note . "\n") . "Đã tìm thấy lúc " . $foundAt);
+                if (mb_strlen($note, "UTF-8") > 500) {
+                    $db->rollBack();
+                    $this->respond("error", "Không thể ghi thời điểm tìm thấy vì ghi chú đã đạt giới hạn 500 ký tự.", null, 409);
+                }
             }
             if ($type === "Ky gui") {
                 $allowance = $this->checkedBaggageAllowance($ticket);
@@ -162,11 +180,11 @@ final class BaggageController
         }
 
         $allowedNextStatuses = [
-            "Chua tiep nhan" => ["Da tiep nhan", "That lac"],
-            "Da tiep nhan" => ["Da len may bay", "That lac"],
+            "Chua tiep nhan" => ["Da tiep nhan"],
+            "Da tiep nhan" => ["Da len may bay"],
             "Da len may bay" => ["Da hoan thanh chuyen bay", "That lac"],
-            "That lac" => ["Da tiep nhan"],
-            "Da hoan thanh chuyen bay" => [],
+            "That lac" => ["Da hoan thanh chuyen bay"],
+            "Da hoan thanh chuyen bay" => ["That lac"],
         ];
 
         return in_array($nextStatus, $allowedNextStatuses[$currentStatus] ?? [], true);
