@@ -92,7 +92,7 @@ final class BaggageController
             $status = $this->requiredEnum(
                 $data,
                 "trang_thai",
-                ["Chua tiep nhan", "Da tiep nhan", "Da len may bay", "Da giao khach", "That lac"],
+                ["Chua tiep nhan", "Da tiep nhan", "Da len may bay", "Da hoan thanh chuyen bay", "That lac"],
                 "trạng thái"
             );
             $weight = $this->weight($data->trong_luong ?? null);
@@ -106,6 +106,14 @@ final class BaggageController
                 $this->respond("error", "Không tìm thấy hành lý hoặc vé liên kết hợp lệ.", null, 404);
             }
             $currentStatus = (string) $currentBaggage["trang_thai"];
+            if (
+                $status === "Da len may bay"
+                && $status !== $currentStatus
+                && $ticket["trang_thai"] !== "Da check-in"
+            ) {
+                $db->rollBack();
+                $this->respond("error", "Chỉ được đưa hành lý lên máy bay khi vé tương ứng đã check-in.", null, 409);
+            }
             if (!$this->isAllowedStatusTransition($currentStatus, $status)) {
                 $db->rollBack();
                 $this->respond("error", "Trạng thái hành lý không thể chuyển theo bước này.", null, 409);
@@ -156,9 +164,9 @@ final class BaggageController
         $allowedNextStatuses = [
             "Chua tiep nhan" => ["Da tiep nhan", "That lac"],
             "Da tiep nhan" => ["Da len may bay", "That lac"],
-            "Da len may bay" => ["Da giao khach", "That lac"],
+            "Da len may bay" => ["Da hoan thanh chuyen bay", "That lac"],
             "That lac" => ["Da tiep nhan"],
-            "Da giao khach" => [],
+            "Da hoan thanh chuyen bay" => [],
         ];
 
         return in_array($nextStatus, $allowedNextStatuses[$currentStatus] ?? [], true);

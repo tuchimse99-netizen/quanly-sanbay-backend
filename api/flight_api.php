@@ -13,6 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 require_once __DIR__ . "/../config/Database.php";
 require_once __DIR__ . "/../models/Flight.php";
 require_once __DIR__ . "/../repositories/FlightRepository.php";
+require_once __DIR__ . "/../repositories/BaggageRepository.php";
 require_once __DIR__ . "/../controllers/FlightController.php";
 
 // Chuyển yêu cầu HTTP cho Controller để đọc danh sách hoặc quản lý chuyến bay.

@@ -28,15 +28,17 @@ class FlightController
             $this->respond("error", "Phương thức không được hỗ trợ.", null, 405);
         }
 
+        $db = null;
         try {
             $db = $this->database->getConnection();
             $repository = new FlightRepository($db);
             $flight = new Flight($db);
 
             if ($method === "GET") {
-                // GET chỉ đọc danh sách và không làm thay đổi dữ liệu trong database.
+                // Đồng bộ hành lý khi lịch chuyến bay xác định là đã đến nơi.
                 $stmt = $flight->readAll();
                 $flights = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                $arrivedFlightCodes = [];
                 foreach ($flights as &$record) {
                     $record["id"] = (int) $record["id"];
                     $record["may_bay_id"] = $record["may_bay_id"] === null ? null : (int) $record["may_bay_id"];
@@ -47,8 +49,12 @@ class FlightController
                     unset($record["ten_hang_lien_ket"]);
                     $record["trang_thai_lich"] = $record["trang_thai"];
                     $record["trang_thai"] = $this->effectiveFlightStatus($record);
+                    if ($record["trang_thai"] === "Da den") {
+                        $arrivedFlightCodes[] = (string) $record["ma_chuyenbay"];
+                    }
                 }
                 unset($record);
+                (new BaggageRepository($db))->completeLoadedForFlights($arrivedFlightCodes);
                 $this->respond("success", "", $flights);
             }
 
@@ -218,6 +224,7 @@ class FlightController
             $flight->ma_duong_bang = $runway === null || trim($runway) === "" ? null : trim($runway);
             $flight->trang_thai = $data->trang_thai;
 
+            $db->beginTransaction();
             if ($action === "create") {
                 $saved = $flight->create();
                 $message = "Thêm chuyến bay thành công.";
@@ -228,10 +235,22 @@ class FlightController
             }
 
             if (!$saved) {
+                $db->rollBack();
                 $this->respond("error", "Không thể lưu chuyến bay.", null, 500);
             }
+            if ($this->effectiveFlightStatus([
+                "trang_thai" => $flight->trang_thai,
+                "gio_khoihanh" => $flight->gio_khoihanh,
+                "gio_hacanh" => $flight->gio_hacanh,
+            ]) === "Da den") {
+                (new BaggageRepository($db))->completeLoadedForFlights([$flight->ma_chuyenbay]);
+            }
+            $db->commit();
             $this->respond("success", $message);
         } catch (PDOException $exception) {
+            if ($db instanceof PDO && $db->inTransaction()) {
+                $db->rollBack();
+            }
             // PDOException là lỗi truy vấn MySQL; mã lỗi riêng giúp trả lời trùng mã/liên kết rõ ràng.
             error_log((string) $exception);
             $mysqlErrorCode = $exception->errorInfo[1] ?? null;
@@ -243,6 +262,9 @@ class FlightController
             }
             $this->respond("error", "Lỗi cơ sở dữ liệu khi xử lý chuyến bay.", null, 500);
         } catch (Throwable $exception) {
+            if ($db instanceof PDO && $db->inTransaction()) {
+                $db->rollBack();
+            }
             error_log((string) $exception);
             $this->respond("error", "Lỗi máy chủ khi xử lý chuyến bay.", null, 500);
         }

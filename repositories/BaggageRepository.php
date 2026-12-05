@@ -33,6 +33,33 @@ final class BaggageRepository
         return $items;
     }
 
+    public function completeLoadedForFlights(array $flightCodes): void
+    {
+        $flightCodes = array_values(array_unique(array_filter(
+            $flightCodes,
+            static fn ($code): bool => is_string($code) && $code !== ""
+        )));
+        if ($flightCodes === []) {
+            return;
+        }
+
+        $placeholders = [];
+        $parameters = [];
+        foreach ($flightCodes as $index => $flightCode) {
+            $placeholder = ":flight_" . $index;
+            $placeholders[] = $placeholder;
+            $parameters[$placeholder] = $flightCode;
+        }
+        $statement = $this->connection->prepare(
+            "UPDATE hanh_ly b
+             INNER JOIN ve_maybay t ON t.id = b.ve_maybay_id
+             SET b.trang_thai = 'Da hoan thanh chuyen bay'
+             WHERE b.trang_thai = 'Da len may bay'
+               AND t.ma_chuyenbay IN (" . implode(", ", $placeholders) . ")"
+        );
+        $statement->execute($parameters);
+    }
+
     public function deleteUnreceived(int $id): bool
     {
         $statement = $this->connection->prepare(
