@@ -220,7 +220,10 @@ class TicketController
                 $ticketClass = (string) $currentTicket["hang_ve"];
                 $price = number_format((float) $currentTicket["gia_ve"], 2, ".", "");
             } else {
-                $price = number_format((float) SeatPricing::priceForClass($ticketClass), 2, ".", "");
+                $fare = $action === "create"
+                    ? SeatPricing::priceForFlightClass($flight, $ticketClass)
+                    : SeatPricing::priceForClass($ticketClass);
+                $price = number_format((float) $fare, 2, ".", "");
             }
 
             if ($passengerCode !== null) {

@@ -105,7 +105,8 @@ final class TicketRepository
     public function findFlight(string $flightCode): ?array
     {
         $statement = $this->connection->prepare(
-            "SELECT gio_khoihanh, trang_thai FROM chuyenbay WHERE ma_chuyenbay = :ma_chuyenbay"
+            "SELECT gio_khoihanh, trang_thai, trang_thai AS trang_thai_lich
+             FROM chuyenbay WHERE ma_chuyenbay = :ma_chuyenbay"
         );
         $statement->execute([":ma_chuyenbay" => $flightCode]);
         $flight = $statement->fetch(PDO::FETCH_ASSOC);

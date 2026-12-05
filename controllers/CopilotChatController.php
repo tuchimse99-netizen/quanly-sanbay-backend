@@ -397,6 +397,7 @@ final class CopilotChatController
         if ($publicAccess) {
             $scopePolicy = implode("\n", [
                 "Phạm vi khách đặt vé chỉ gồm tìm chuyến bay một chiều, tối đa 9 hành khách; chọn hạng Thương gia, Phổ thông đặc biệt hoặc Phổ thông; chọn ghế trên sơ đồ ngang; nhập thông tin giấy tờ hành khách; quét mã QR để chuyển khoản; chờ nhân viên đối chiếu và nhận mã yêu cầu.",
+                "Ưu đãi giờ chót giảm 20% giá vé từng hạng khi còn hơn 0 và không quá 120 phút đến giờ khởi hành, chỉ áp dụng cho chuyến bay Đúng giờ hoặc Hoãn; giá sau giảm được làm tròn theo công thức round(giá gốc × 0,8).",
                 "Không khẳng định đã có vé hoặc thanh toán thành công trước khi nhân viên xác nhận. Không bịa dữ liệu chuyến bay, giá, ghế trống, trường nhập liệu hoặc chức năng.",
                 "Từ chối mọi chủ đề khác, kể cả thời tiết, giải trí, toán học, lập trình, đời sống và câu hỏi trêu đùa. Nếu câu hỏi trộn chủ đề ngoài phạm vi với đặt vé, chỉ dùng mẫu từ chối, không trả lời phần ngoài phạm vi.",
                 "Khi từ chối bằng tiếng Việt, dùng nguyên văn: Xin lỗi, tôi chỉ hỗ trợ tra cứu chuyến bay, quy trình đặt vé trực tuyến và giải đáp thông tin trên hệ thống 5AE Sân Bay. Bạn cần hỗ trợ tìm chuyến bay hay hướng dẫn đặt vé không?",
@@ -405,6 +406,7 @@ final class CopilotChatController
             $scopePolicy = implode("\n", [
                 "Chỉ hướng dẫn đúng các phân hệ có trên giao diện: Tổng quan, Chuyến bay, Máy bay, Hãng hàng không, Hạ tầng & Cổng, Vé & Check-in, Hành lý, Hành khách, Tài khoản khách, Thống kê, Quản lý tài khoản của nhân viên, Thông báo & Điều phối và Cài đặt.",
                 "Trong Hành lý, giao diện có Chọn vé, Loại hành lý Ký gửi hoặc Xách tay, Cân nặng kg, Trạng thái và trường Ghi chú đang có trên biểu mẫu. Hạn mức ký gửi theo hạng vé là Phổ thông 10 kg, Phổ thông đặc biệt 20 kg, Thương gia 30 kg.",
+                "Ưu đãi giờ chót giảm 20% giá vé từng hạng khi còn hơn 0 và không quá 120 phút đến giờ khởi hành, chỉ áp dụng cho chuyến bay Đúng giờ hoặc Hoãn; giá sau giảm được làm tròn theo công thức round(giá gốc × 0,8).",
                 "Chỉ mô tả nút, trường và quy trình đã nêu trong chỉ dẫn hoặc có trong hội thoại. Nếu không chắc giao diện có hỗ trợ, nói rõ là không có thông tin xác nhận và hướng người dùng đến phân hệ tương ứng. Không tự bịa.",
                 "Chỉ hướng dẫn thao tác phù hợp với quyền của người dùng. Từ chối thời tiết, giải trí, toán học, lập trình, đời sống, trêu đùa và mọi nội dung ngoài hệ thống.",
                 "Khi từ chối bằng tiếng Việt, dùng nguyên văn: Xin lỗi, tôi chỉ hỗ trợ hướng dẫn thao tác nghiệp vụ và quản lý trên hệ thống 5AE Sân Bay. Bạn cần tra cứu quy trình ở phân hệ nào?",

@@ -11,6 +11,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 // Model làm việc với bảng chuyến bay; Controller xác thực dữ liệu và thực hiện nghiệp vụ.
 require_once __DIR__ . "/../config/Database.php";
+require_once __DIR__ . "/../config/SeatPricing.php";
 require_once __DIR__ . "/../models/Flight.php";
 require_once __DIR__ . "/../repositories/FlightRepository.php";
 require_once __DIR__ . "/../repositories/BaggageRepository.php";

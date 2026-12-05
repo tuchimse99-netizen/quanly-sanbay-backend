@@ -87,4 +87,58 @@ final class SeatPricing
     {
         return self::PRICES[$ticketClass] ?? null;
     }
+
+    public static function isLastMinuteDiscount(
+        string $flightStatus,
+        string $departureAt,
+        ?DateTimeImmutable $now = null
+    ): bool {
+        if (!in_array($flightStatus, ["Dung gio", "Hoan"], true)) {
+            return false;
+        }
+
+        $timezone = new DateTimeZone("Asia/Ho_Chi_Minh");
+        $departure = new DateTimeImmutable($departureAt, $timezone);
+        $currentTime = ($now ?? new DateTimeImmutable("now", $timezone))->setTimezone($timezone);
+        $secondsUntilDeparture = $departure->getTimestamp() - $currentTime->getTimestamp();
+
+        return $secondsUntilDeparture > 0 && $secondsUntilDeparture <= 7200;
+    }
+
+    public static function priceForFlightClass(
+        array $flight,
+        string $ticketClass,
+        ?DateTimeImmutable $now = null
+    ): ?int
+    {
+        $price = self::priceForClass($ticketClass);
+        if ($price === null) {
+            return null;
+        }
+
+        $status = (string) ($flight["trang_thai_lich"] ?? $flight["trang_thai"] ?? "");
+        $departureAt = (string) ($flight["gio_khoihanh"] ?? "");
+
+        return self::isLastMinuteDiscount($status, $departureAt, $now)
+            ? (int) round($price * 0.8, 0, PHP_ROUND_HALF_UP)
+            : $price;
+    }
+
+    public static function flightFareDetails(array $flight): array
+    {
+        $discountedPrices = [];
+        foreach (self::PRICES as $ticketClass => $price) {
+            $discountedPrices[$ticketClass] = (int) round($price * 0.8, 0, PHP_ROUND_HALF_UP);
+        }
+
+        $status = (string) ($flight["trang_thai_lich"] ?? $flight["trang_thai"] ?? "");
+        $departureAt = (string) ($flight["gio_khoihanh"] ?? "");
+
+        return [
+            "is_last_minute_discount" => self::isLastMinuteDiscount($status, $departureAt),
+            "discount_percent" => 20,
+            "original_prices" => self::PRICES,
+            "discounted_prices" => $discountedPrices,
+        ];
+    }
 }

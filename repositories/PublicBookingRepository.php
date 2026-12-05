@@ -14,7 +14,7 @@ final class PublicBookingRepository
             "SELECT r.id, r.ma_yeu_cau,
                     COALESCE(r.ma_nhom_yeu_cau, r.ma_yeu_cau) AS ma_nhom_yeu_cau,
                     r.ma_chuyenbay, r.ho_ten, r.cccd_passport,
-                    r.quoc_tich, r.so_dien_thoai, r.email, r.hang_ve, r.ghe_uu_tien,
+                    r.quoc_tich, r.so_dien_thoai, r.email, r.hang_ve, r.gia_ve, r.ghe_uu_tien,
                     r.ngay_sinh, r.gioi_tinh, r.loai_giay_to,
                     r.phuong_thuc_thanh_toan, r.trang_thai_thanh_toan,
                     r.noi_dung_chuyen_khoan, r.nguon_xac_nhan_thanh_toan,
@@ -26,7 +26,13 @@ final class PublicBookingRepository
              LIMIT 200"
         );
 
-        return $statement->fetchAll(PDO::FETCH_ASSOC);
+        $requests = $statement->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($requests as &$request) {
+            $request["gia_ve"] = (float) $request["gia_ve"];
+        }
+        unset($request);
+
+        return $requests;
     }
 
     public function findFlightForSeatMap(string $flightCode): ?array
@@ -60,7 +66,7 @@ final class PublicBookingRepository
     {
         $statement = $this->connection->query(
             "SELECT f.ma_chuyenbay, f.hang_hang_khong, f.diem_di, f.diem_den,
-                    f.gio_khoihanh, f.gio_hacanh, f.ma_cong,
+                    f.gio_khoihanh, f.gio_hacanh, f.ma_cong, f.trang_thai AS trang_thai_lich,
                     a.dong_may_bay,
                     COALESCE(a.so_ghe, 0) AS suc_chua,
                     COALESCE(a.so_ghe, 0) AS so_ghe_may_bay,
@@ -71,7 +77,7 @@ final class PublicBookingRepository
                ON t.ma_chuyenbay = f.ma_chuyenbay AND t.trang_thai <> 'Da huy'
              WHERE f.gio_khoihanh > NOW() AND f.trang_thai <> 'Huy'
              GROUP BY f.id, f.ma_chuyenbay, f.hang_hang_khong, f.diem_di, f.diem_den,
-                      f.gio_khoihanh, f.gio_hacanh, f.ma_cong, a.dong_may_bay, a.so_ghe
+                      f.gio_khoihanh, f.gio_hacanh, f.ma_cong, f.trang_thai, a.dong_may_bay, a.so_ghe
              HAVING COUNT(t.id) < COALESCE(a.so_ghe, 0)
              ORDER BY f.gio_khoihanh"
         );
@@ -79,6 +85,8 @@ final class PublicBookingRepository
         foreach ($flights as &$flight) {
             $flight["suc_chua"] = (int) $flight["suc_chua"];
             $flight["so_ve_da_dat"] = (int) $flight["so_ve_da_dat"];
+            $flight += SeatPricing::flightFareDetails($flight);
+            unset($flight["trang_thai_lich"]);
         }
         unset($flight);
 
@@ -128,18 +136,19 @@ final class PublicBookingRepository
         string $paymentStatus,
         ?string $paymentMemo,
         ?string $paymentSource,
+        int $fare,
         ?int $customerAccountId = null
     ): string {
         $statement = $this->connection->prepare(
             "INSERT INTO yeu_cau_dat_ve
                 (ma_yeu_cau, ma_nhom_yeu_cau, ma_chuyenbay, id_tai_khoan_khach_hang, ho_ten, cccd_passport, quoc_tich,
                  so_dien_thoai, email, hang_ve, ghe_uu_tien, ngay_sinh, gioi_tinh,
-                 loai_giay_to, phuong_thuc_thanh_toan, trang_thai_thanh_toan,
+                 loai_giay_to, gia_ve, phuong_thuc_thanh_toan, trang_thai_thanh_toan,
                  noi_dung_chuyen_khoan, nguon_xac_nhan_thanh_toan)
              VALUES
                 (:ma_yeu_cau, :ma_nhom_yeu_cau, :ma_chuyenbay, :customer_account_id, :ho_ten, :cccd_passport, :quoc_tich,
                  :so_dien_thoai, :email, :hang_ve, :ghe_uu_tien, :ngay_sinh, :gioi_tinh,
-                 :loai_giay_to, :phuong_thuc_thanh_toan, :trang_thai_thanh_toan,
+                 :loai_giay_to, :gia_ve, :phuong_thuc_thanh_toan, :trang_thai_thanh_toan,
                  :noi_dung_chuyen_khoan, :nguon_xac_nhan_thanh_toan)"
         );
         $statement->execute([
@@ -157,6 +166,7 @@ final class PublicBookingRepository
             ":ngay_sinh" => $request->dateOfBirth,
             ":gioi_tinh" => $request->gender,
             ":loai_giay_to" => $request->documentType,
+            ":gia_ve" => $fare,
             ":phuong_thuc_thanh_toan" => $paymentMethod,
             ":trang_thai_thanh_toan" => $paymentStatus,
             ":noi_dung_chuyen_khoan" => $paymentMemo,
@@ -255,7 +265,13 @@ final class PublicBookingRepository
         );
         $statement->execute([":code" => $groupCode]);
 
-        return $statement->fetchAll(PDO::FETCH_ASSOC);
+        $requests = $statement->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($requests as &$request) {
+            $request["gia_ve"] = (float) $request["gia_ve"];
+        }
+        unset($request);
+
+        return $requests;
     }
 
     public function findRequestForUpdate(int $id): ?array

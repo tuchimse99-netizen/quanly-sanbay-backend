@@ -49,6 +49,7 @@ class FlightController
                     unset($record["ten_hang_lien_ket"]);
                     $record["trang_thai_lich"] = $record["trang_thai"];
                     $record["trang_thai"] = $this->effectiveFlightStatus($record);
+                    $record += SeatPricing::flightFareDetails($record);
                     if ($record["trang_thai"] === "Da den") {
                         $arrivedFlightCodes[] = (string) $record["ma_chuyenbay"];
                     }

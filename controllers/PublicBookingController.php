@@ -213,7 +213,8 @@ final class PublicBookingController
                 $this->respond("error", "Hạng vé phải khớp với khu vực ghế đã chọn.", null, 400);
             }
             $passenger["ticket_class"] = $ticketClass;
-            $expectedPaymentAmount += (int) SeatPricing::priceForClass($ticketClass);
+            $passenger["fare"] = SeatPricing::priceForFlightClass($flight, $ticketClass);
+            $expectedPaymentAmount += $passenger["fare"];
         }
         unset($passenger);
         if ($paymentMethod === "Chuyen khoan QR" && abs($reportedPaymentAmount - $expectedPaymentAmount) > 0.001) {
@@ -249,6 +250,7 @@ final class PublicBookingController
                 $paymentMethod === "Chuyen khoan QR" ? "Cho xac nhan" : "Chua thanh toan",
                 $paymentMemo,
                 null,
+                $passenger["fare"],
                 $customerAccountId
             );
             if ($savePassengerProfiles && $customerAccountId !== null && $index === 0) {
@@ -312,17 +314,10 @@ final class PublicBookingController
             $this->respond("error", "Số ghế vượt quá sức chứa của máy bay được phân công.", null, 400);
         }
         $ticketClass = SeatPricing::classForSeat($seat, $capacity);
-        if ($ticketClass === null) {
+        if ($ticketClass === null || $ticketClass !== $request["hang_ve"]) {
             $this->respond("error", "Hạng vé không hợp lệ với ghế đã chọn.", null, 400);
         }
-        $classPrice = SeatPricing::priceForClass($ticketClass);
-        if (
-            !is_numeric($data->gia_ve ?? null)
-            || abs((float) $data->gia_ve - (float) $classPrice) > 0.001
-        ) {
-            $this->respond("error", "Giá vé phải đúng với giá niêm yết của hạng ghế đã chọn.", null, 400);
-        }
-        $price = number_format((float) $classPrice, 2, ".", "");
+        $price = number_format((float) $request["gia_ve"], 2, ".", "");
 
         $this->ensureCapacity($repository, (string) $request["ma_chuyenbay"], $capacity);
 
@@ -523,7 +518,7 @@ final class PublicBookingController
                 $passengerCode = $repository->createPassengerFromRequest($passengerProfile);
             }
 
-            $price = number_format((float) SeatPricing::priceForClass($assignment["class"]), 2, ".", "");
+            $price = number_format((float) $request["gia_ve"], 2, ".", "");
             $ticket = new Ticket(
                 $flightCode,
                 $passengerCode,
