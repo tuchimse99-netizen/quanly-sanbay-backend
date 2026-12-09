@@ -128,11 +128,13 @@ final class CustomerAuthController
         }
         $profiles = $repository->findPassengerProfiles((int) $accountId);
         $repository->logAdminAccess((int) $admin["id"], (int) $accountId, "view");
+        $accessLogs = $repository->findRecentAdminAccessLogs((int) $accountId);
         $this->respond([
             "status" => "success",
             "data" => [
                 "account" => $account,
                 "profiles" => $profiles,
+                "nhat_ky" => $accessLogs,
             ],
         ]);
     }

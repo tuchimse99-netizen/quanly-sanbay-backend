@@ -144,6 +144,23 @@ final class CustomerAccountRepository
         ]);
     }
 
+    public function findRecentAdminAccessLogs(int $customerAccountId): array
+    {
+        $statement = $this->connection->prepare(
+            "SELECT log.id, account.username, log.hanh_dong,
+                    log.trang_thai_cu, log.trang_thai_moi, log.ngay_tao
+             FROM nhat_ky_truy_cap_tai_khoan_khach_hang AS log
+             JOIN taikhoan AS account
+               ON account.id = log.id_tai_khoan_thuc_hien
+             WHERE log.id_tai_khoan_khach_hang = :customer_account_id
+             ORDER BY log.id DESC
+             LIMIT 10"
+        );
+        $statement->execute([":customer_account_id" => $customerAccountId]);
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function createAccount(
         string $email,
         string $passwordHash,
