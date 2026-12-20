@@ -34,26 +34,29 @@ final class CopilotChatController
         "nghiep vu san bay", "quan ly san bay", "he thong san bay", "chuyen bay", "lich bay",
         "tau bay", "may bay", "hang hang khong", "cong len may bay", "duong bang", "ha tang",
         "hanh khach", "ve may bay", "check in", "checkin", "lam thu tuc", "hanh ly", "thong bao",
-        "dieu phoi", "nhan su", "nhan vien", "tai khoan nhan vien", "thong ke", "bao cao",
+        "dieu phoi", "nhan su", "nhan vien", "ca truc", "tai khoan nhan vien", "thong ke", "bao cao",
         "doanh thu", "tong quan", "phan quyen", "cai dat", "airport operations", "airport management",
         "airport system", "flight", "flights", "flight schedule", "aircraft", "airline", "airlines",
         "gate", "runway", "infrastructure", "passenger", "passengers", "ticket", "tickets",
         "check in", "checkin", "baggage", "announcement", "dispatch", "staff", "employee",
         "employees", "report", "analytics", "revenue", "dashboard", "settings", "permission",
         "permissions", "booking request", "booking requests", "ticketing", "tai khoan khach",
-        "customer account", "customer accounts", "5ae san bay", "5ae airport",
+        "customer account", "customer accounts", "hang ve", "giam gia", "uu dai", "quy dinh",
+        "tong so chuyen", "tong so ve", "tong so hanh khach", "tong so cong", "tong so duong bang",
+        "dem chuyen bay", "dem so chuyen bay", "total flights", "flight count", "5ae san bay", "5ae airport",
     ];
     private const OUT_OF_SCOPE_TERMS = [
         "weather", "forecast", "thoi tiet", "entertainment", "movie", "movies", "film", "phim",
         "music", "nhac", "video game", "game", "toan hoc", "math", "mathematics", "giai toan",
         "homework", "programming", "coding", "lap trinh", "python", "javascript", "php", "react",
         "doi song", "life advice", "relationship", "dating", "joke", "tell me a joke",
-        "truyen cuoi", "chuyen cuoi", "treu dua", "troll",
+        "truyen cuoi", "chuyen cuoi", "treu dua", "troll", "nau an", "cong thuc nau", "mon an",
+        "bong da", "football", "soccer", "chung khoan", "co phieu", "stock market",
     ];
     private const FOLLOW_UP_TERMS = [
         "how much", "how many", "what about", "how about", "what next", "next step", "and then",
         "this one", "that one", "the same", "cai nay", "cai do", "con ve", "con ghe", "bao nhieu",
-        "the nao", "nhu vay", "buoc tiep", "tiep theo",
+        "tong so", "dem", "the nao", "nhu vay", "buoc tiep", "tiep theo",
     ];
     private const VIETNAMESE_MARKERS = [
         "xin chao", "toi", "ban", "khong", "duoc", "muon", "cach", "bao nhieu", "la gi",
@@ -101,8 +104,13 @@ final class CopilotChatController
         if (function_exists("set_time_limit")) {
             set_time_limit((self::REQUEST_TIMEOUT_SECONDS * 2) + 5);
         }
+        $latestUserMessage = $messages[count($messages) - 1]["content"];
+        if ($this->isGreeting($latestUserMessage)) {
+            $this->respond("success", "", [
+                "reply" => $this->getGreetingReply($latestUserMessage),
+            ]);
+        }
         if (!$this->isWithinScope($messages, $publicAccess)) {
-            $latestUserMessage = $messages[count($messages) - 1]["content"];
             $this->respond("success", "", [
                 "reply" => $this->getOutOfScopeReply($latestUserMessage, $publicAccess),
             ]);
@@ -314,13 +322,12 @@ final class CopilotChatController
     private function isWithinScope(array $messages, bool $publicAccess): bool
     {
         $latestMessage = $messages[count($messages) - 1]["content"];
-        if ($this->containsTerm($latestMessage, self::OUT_OF_SCOPE_TERMS)) {
-            return false;
-        }
-
-        $terms = $publicAccess ? self::BOOKING_TERMS : self::AIRPORT_OPERATIONS_TERMS;
+        $terms = array_merge(self::AIRPORT_OPERATIONS_TERMS, self::BOOKING_TERMS);
         if ($this->containsTerm($latestMessage, $terms)) {
             return true;
+        }
+        if ($this->containsTerm($latestMessage, self::OUT_OF_SCOPE_TERMS)) {
+            return false;
         }
 
         $previousUserMessages = array_values(array_filter(
@@ -352,6 +359,30 @@ final class CopilotChatController
         return false;
     }
 
+    private function isGreeting(string $text): bool
+    {
+        $normalized = $this->normalizeScopeText($text);
+        if (in_array($normalized, [
+            "chao",
+            "chao ban",
+            "xin chao",
+            "xin chao ban",
+            "hello",
+            "hello there",
+            "hi",
+            "hi there",
+            "ban la ai",
+            "ban la gi",
+            "giup toi",
+            "giup toi voi",
+        ], true)) {
+            return true;
+        }
+        return preg_match('/\A(?:chao|xin chao)(?: ban)?\z/u', $normalized) === 1
+            || preg_match('/\A(?:hello|hi)(?: there)?\z/u', $normalized) === 1
+            || preg_match('/\A(?:ban la (?:ai|gi)|giup toi(?: voi)?)\z/u', $normalized) === 1;
+    }
+
     private function normalizeScopeText(string $text): string
     {
         $lowercase = mb_strtolower($text, "UTF-8");
@@ -376,6 +407,17 @@ final class CopilotChatController
             throw new RuntimeException("Could not normalize chatbot scope text.");
         }
         return trim($normalized);
+    }
+
+    private function getGreetingReply(string $text): string
+    {
+        $normalized = $this->normalizeScopeText($text);
+        $isEnglish = preg_match('/\A(?:hello|hi)\b/u', $normalized) === 1;
+        if ($isEnglish) {
+            return "Hello! I am the 5AE Airport assistant. I can help with flights, flight schedules, booking, fare classes, seats, check-in, baggage, passengers, gates, runways, aircraft, airlines, accounts, staffing and airport reports.";
+        }
+
+        return "Xin chào! Tôi là trợ lý của hệ thống 5AE Sân Bay. Tôi có thể hỗ trợ tra cứu chuyến bay và lịch bay, đặt vé, hạng vé, ghế, check-in, hành khách, hành lý, cổng, đường băng, máy bay, hãng hàng không, tài khoản, nhân viên và thống kê.";
     }
 
     private function getOutOfScopeReply(string $text, bool $publicAccess): string
