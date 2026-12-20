@@ -110,6 +110,14 @@ final class CopilotChatController
                 "reply" => $this->getGreetingReply($latestUserMessage),
             ]);
         }
+        if (!$publicAccess && $this->isAdministratorSession() && $this->isFlightCountQuestion($latestUserMessage)) {
+            $flightCount = $this->getFlightCount();
+            if ($flightCount !== null) {
+                $this->respond("success", "", [
+                    "reply" => "Hiện tại hệ thống 5AE Sân Bay có " . $flightCount . " chuyến bay.",
+                ]);
+            }
+        }
         if (!$this->isWithinScope($messages, $publicAccess)) {
             $this->respond("success", "", [
                 "reply" => $this->getOutOfScopeReply($latestUserMessage, $publicAccess),
@@ -468,17 +476,63 @@ final class CopilotChatController
 
     private function isAdministratorSession(): bool
     {
-        $role = $_SESSION["role"] ?? null;
-        if (!is_string($role) || trim($role) === "") {
+        $roleCandidates = [
+            $_SESSION["role"] ?? null,
+            $_SESSION["vai_tro"] ?? null,
+            $_SESSION["user_role"] ?? null,
+            is_array($_SESSION["user"] ?? null) ? ($_SESSION["user"]["role"] ?? null) : null,
+            is_array($_SESSION["user"] ?? null) ? ($_SESSION["user"]["vai_tro"] ?? null) : null,
+        ];
+        foreach ($roleCandidates as $role) {
+            if (!is_string($role) || trim($role) === "") {
+                continue;
+            }
+            if (class_exists("ApiAccess") && ApiAccess::canonicalRole($role) === "Administrator") {
+                return true;
+            }
+
+            $normalized = mb_strtolower(trim($role), "UTF-8");
+            $normalized = preg_replace('/[_-]+/u', ' ', $normalized) ?? $normalized;
+            $normalized = preg_replace('/\s+/u', ' ', $normalized) ?? $normalized;
+            if (in_array($normalized, [
+                "administrator",
+                "admin",
+                "owner",
+                "chu",
+                "chủ",
+                "chu san bay",
+                "chủ sân bay",
+            ], true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function isFlightCountQuestion(string $text): bool
+    {
+        $normalized = $this->normalizeScopeText($text);
+        if (!str_contains($normalized, "chuyen bay")) {
             return false;
         }
-        if (class_exists("ApiAccess")) {
-            return ApiAccess::canonicalRole($role) === "Administrator";
+        return str_contains($normalized, "bao nhieu")
+            || str_contains($normalized, "dem")
+            || str_contains($normalized, "tong so")
+            || str_contains($normalized, "how many")
+            || str_contains($normalized, "count");
+    }
+
+    private function getFlightCount(): ?int
+    {
+        try {
+            require_once __DIR__ . "/../config/Database.php";
+            $db = (new Database())->getConnection();
+            $count = $db->query("SELECT COUNT(*) FROM chuyenbay")->fetchColumn();
+            return $count === false ? null : (int) $count;
+        } catch (Throwable $exception) {
+            error_log("Could not load chatbot flight count: " . $exception->getMessage());
+            return null;
         }
-        $normalized = mb_strtolower(trim($role), "UTF-8");
-        $normalized = preg_replace('/[_-]+/u', ' ', $normalized) ?? $normalized;
-        $normalized = preg_replace('/\s+/u', ' ', $normalized) ?? $normalized;
-        return in_array($normalized, ["admin", "administrator", "owner", "chủ", "chu", "chủ sân bay", "chu san bay"], true);
     }
 
     private function getAdministratorStatisticsContext(): string
