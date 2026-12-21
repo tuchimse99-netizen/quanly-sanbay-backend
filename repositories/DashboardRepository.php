@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File DashboardRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -8,6 +15,7 @@ class DashboardRepository
 {
     private PDO $connection;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(PDO $connection)
     {
         // Lớp này tập trung đọc dữ liệu từ MySQL; controller sẽ nhận kết quả để trả cho giao diện.
@@ -17,6 +25,7 @@ class DashboardRepository
     /**
      * Tính số liệu chuyến bay, hành khách, hạ tầng, vé và lịch bay sắp tới.
      */
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function getOverview(): array
     {
         // Mỗi câu SELECT COUNT đếm số dòng phù hợp; ép kết quả về số nguyên cho frontend.

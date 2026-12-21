@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File AnalyticsRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -8,6 +15,7 @@ class AnalyticsRepository
 {
     private PDO $connection;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(PDO $connection)
     {
         // Tập trung các phép tính và câu truy vấn; controller đảm nhiệm nhận yêu cầu web.
@@ -17,13 +25,16 @@ class AnalyticsRepository
     /**
      * Trả số liệu lũy kế đến hôm nay, dữ liệu theo ngày và phân bố 24 giờ hôm nay.
      */
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function getReport(): array
     {
         // Tính lũy kế mọi chuyến đến hết hôm nay; CASE đếm các chuyến theo trạng thái.
         // COALESCE đổi giá trị rỗng thành 0 khi chưa có chuyến nào trong khoảng thời gian.
         $metricsQuery = $this->connection->query(
             "SELECT COUNT(*) AS total_flights,
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Hoan' THEN 1 ELSE 0 END), 0) AS delayed_flights,
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Huy' THEN 1 ELSE 0 END), 0) AS cancelled_flights
              FROM chuyenbay
              WHERE gio_khoihanh < DATE_ADD(CURDATE(), INTERVAL 1 DAY)"
@@ -76,8 +87,11 @@ class AnalyticsRepository
         $dailyQuery = $this->connection->query(
             "SELECT DATE(f.gio_khoihanh) AS report_date,
                     COUNT(DISTINCT f.id) AS total_flights,
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COUNT(DISTINCT CASE WHEN f.trang_thai = 'Dung gio' THEN f.id END) AS on_time_flights,
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COUNT(DISTINCT CASE WHEN f.trang_thai = 'Hoan' THEN f.id END) AS delayed_flights,
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COUNT(DISTINCT CASE WHEN f.trang_thai = 'Huy' THEN f.id END) AS cancelled_flights,
                     COUNT(t.id) AS passenger_count
              FROM chuyenbay f
@@ -113,8 +127,11 @@ class AnalyticsRepository
         $hourlyQuery = $this->connection->query(
             "SELECT HOUR(gio_khoihanh) AS report_hour,
                     COUNT(*) AS total_flights,
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Dung gio' THEN 1 ELSE 0 END), 0) AS on_time_flights,
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Hoan' THEN 1 ELSE 0 END), 0) AS delayed_flights,
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Huy' THEN 1 ELSE 0 END), 0) AS cancelled_flights
              FROM chuyenbay
              WHERE gio_khoihanh >= CURDATE() AND gio_khoihanh < DATE_ADD(CURDATE(), INTERVAL 1 DAY)

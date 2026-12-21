@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File AirlineRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 final class AirlineRepository
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private PDO $connection)
     {
     }
 
     /** Đọc danh sách hãng cùng số chuyến đang liên kết để API trả về cho giao diện. */
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findAll(): array
     {
         $statement = $this->connection->query(
@@ -28,6 +37,7 @@ final class AirlineRepository
         return $airlines;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findCodeById(int $id): ?string
     {
         $statement = $this->connection->prepare(
@@ -39,6 +49,7 @@ final class AirlineRepository
         return $code === false ? null : (string) $code;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ quản lý và vận hành chuyến bay.
     public function countFlightsByCode(string $code): int
     {
         $statement = $this->connection->prepare(
@@ -49,6 +60,7 @@ final class AirlineRepository
         return (int) $statement->fetchColumn();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function deleteById(int $id): void
     {
         $statement = $this->connection->prepare(
@@ -57,6 +69,7 @@ final class AirlineRepository
         $statement->execute([":id" => $id]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function create(Airline $airline): void
     {
         $statement = $this->connection->prepare(
@@ -70,6 +83,7 @@ final class AirlineRepository
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function update(int $id, Airline $airline, bool $logoProvided): int
     {
         $logoUpdate = $logoProvided ? ", logo = :logo" : "";
@@ -92,6 +106,7 @@ final class AirlineRepository
         return $statement->rowCount();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function exists(int $id): bool
     {
         $statement = $this->connection->prepare(

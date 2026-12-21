@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File StaffRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 /** Truy vấn hồ sơ nhân sự và đồng bộ trạng thái tài khoản liên kết. */
 final class StaffRepository
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private PDO $connection)
     {
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findAll(): array
     {
         $staffQuery = $this->connection->query(
@@ -42,6 +51,7 @@ final class StaffRepository
         return ["staff" => $staff, "accounts" => $accounts];
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findLinkedAccountForUpdate(int $staffId): ?array
     {
         $statement = $this->connection->prepare(
@@ -53,6 +63,7 @@ final class StaffRepository
         return $staff === false ? null : $staff;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findForUpdate(int $staffId): ?array
     {
         $statement = $this->connection->prepare(
@@ -64,6 +75,7 @@ final class StaffRepository
         return $staff === false ? null : $staff;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function updateStatus(int $staffId, string $status): void
     {
         $statement = $this->connection->prepare(
@@ -72,6 +84,7 @@ final class StaffRepository
         $statement->execute([":status" => $status, ":id" => $staffId]);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function setAccountActive(int $accountId, bool $active): void
     {
         $statement = $this->connection->prepare(
@@ -80,6 +93,7 @@ final class StaffRepository
         $statement->execute([":active" => $active ? 1 : 0, ":id" => $accountId]);
     }
 
+    // Ghi chú nghiệp vụ: Kiểm tra quyền truy cập và vai trò người dùng trước khi thực hiện nghiệp vụ.
     public function accountHasStaffRole(int $accountId): bool
     {
         $statement = $this->connection->prepare(
@@ -90,6 +104,7 @@ final class StaffRepository
         return $statement->fetchColumn() === "staff";
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function accountLinkedToOtherStaff(int $accountId, ?int $staffId): bool
     {
         $statement = $this->connection->prepare(
@@ -102,6 +117,7 @@ final class StaffRepository
         return (bool) $statement->fetchColumn();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function updateStaff(int $id, StaffMember $staff): void {
         $statement = $this->connection->prepare(
             "UPDATE nhan_su
@@ -122,6 +138,7 @@ final class StaffRepository
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function createAccount(string $username, string $password, string $name, string $status): int
     {
         $statement = $this->connection->prepare(
@@ -138,6 +155,7 @@ final class StaffRepository
         return (int) $this->connection->lastInsertId();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function createStaff(StaffMember $staff): int {
         $statement = $this->connection->prepare(
             "INSERT INTO nhan_su
@@ -158,6 +176,7 @@ final class StaffRepository
         return (int) $this->connection->lastInsertId();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function employeeCodeExists(string $code): bool
     {
         $statement = $this->connection->prepare(
@@ -168,6 +187,7 @@ final class StaffRepository
         return (bool) $statement->fetchColumn();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function updateEmployeeCode(int $id, string $code): void
     {
         $statement = $this->connection->prepare(

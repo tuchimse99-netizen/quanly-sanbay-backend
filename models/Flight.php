@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File Flight thuộc phần models của hệ thống quản lý sân bay.
+ * Mô tả dữ liệu nghiệp vụ được quản lý trong hệ thống.
+ * Giữ cấu trúc đối tượng dùng giữa các lớp xử lý.
+ */
+
 /**
  * Mô hình dữ liệu và các thao tác SQL cơ bản cho bảng chuyenbay.
  */
@@ -21,12 +28,14 @@ class Flight {
     public $ma_duong_bang;
     public $trang_thai;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct($db) {
         // Nhận kết nối PDO từ controller để model không tự quản lý cấu hình database.
         $this->conn = $db;
     }
 
     // Lấy toàn bộ danh sách chuyến bay
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function readAll() {
         // Prepared statement là câu SQL được chuẩn bị riêng để tách câu lệnh khỏi dữ liệu.
         // Controller lấy các dòng trả về và chuyển chúng thành JSON cho giao diện.
@@ -42,6 +51,7 @@ class Flight {
     }
 
     // Thêm chuyến bay mới
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function create() {
         // Các giá trị được bind riêng; cổng/đường băng có thể để NULL nếu chưa phân công.
         $query = "INSERT INTO " . $this->table_name . " (ma_chuyenbay, ma_hang, hang_hang_khong, may_bay_id, diem_di, diem_den, gio_khoihanh, gio_hacanh, ma_cong, ma_duong_bang, trang_thai)
@@ -66,6 +76,7 @@ class Flight {
     }
 
     // Cập nhật thông tin chuyến bay
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function update() {
         // Cập nhật theo ID, đồng thời giữ liên kết hạ tầng của chuyến bay.
         $query = "UPDATE " . $this->table_name . " SET ma_chuyenbay = :ma_chuyenbay, ma_hang = :ma_hang, hang_hang_khong = :hang_hang_khong, may_bay_id = :may_bay_id, diem_di = :diem_di, diem_den = :diem_den, gio_khoihanh = :gio_khoihanh, gio_hacanh = :gio_hacanh, ma_cong = :ma_cong, ma_duong_bang = :ma_duong_bang, trang_thai = :trang_thai WHERE id = :id";
@@ -89,6 +100,7 @@ class Flight {
     }
 
     // Xóa chuyến bay
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function delete() {
         // Xóa theo ID; rowCount kiểm tra có dòng nào thật sự bị xóa hay không.
         $query = "DELETE FROM " . $this->table_name . " WHERE id = :id";

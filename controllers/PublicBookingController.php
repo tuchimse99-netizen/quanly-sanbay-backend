@@ -1,14 +1,23 @@
 <?php
+/*
+ * Vai trò chính:
+ * File PublicBookingController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 final class PublicBookingController
 {
     private ?PDO $connection = null;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private Database $database)
     {
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method, bool $manage = false): void
     {
         if ($method === "OPTIONS") {
@@ -38,10 +47,12 @@ final class PublicBookingController
 
                 if (isset($_GET["seat_map"])) {
                     $flightCode = $_GET["seat_map"];
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     if (!is_string($flightCode) || trim($flightCode) === "" || mb_strlen(trim($flightCode), "UTF-8") > 50) {
                         $this->respond("error", "Mã chuyến bay không hợp lệ.", null, 400);
                     }
                     $flight = $repository->findFlightForSeatMap(trim($flightCode));
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     if (!$flight || !SeatPricing::isBookingOpen(
                         (string) $flight["trang_thai"],
                         (string) $flight["gio_khoihanh"]
@@ -85,6 +96,7 @@ final class PublicBookingController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     private function createRequest(PDO $db, PublicBookingRepository $repository): never
     {
         $data = $this->readPayload();
@@ -171,6 +183,7 @@ final class PublicBookingController
             }
             $preferredSeat = (string) ((int) $parts[1]) . $parts[2];
             $requestedTicketClass = $rawPassenger->hang_ve ?? null;
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if ($requestedTicketClass !== null && (!is_string($requestedTicketClass) || SeatPricing::priceForClass($requestedTicketClass) === null)) {
                 $this->respond("error", "Hạng vé không hợp lệ.", null, 400);
             }
@@ -199,6 +212,7 @@ final class PublicBookingController
 
         $db->beginTransaction();
         $flight = $this->lockBookableFlight($repository, $flightCode, true);
+        // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
         if ($repository->countActiveTickets($flightCode) + count($passengers) > $flight["suc_chua"]) {
             $this->respond("error", "Chuyến bay không còn đủ chỗ cho toàn bộ hành khách trong yêu cầu.", null, 409);
         }
@@ -209,6 +223,7 @@ final class PublicBookingController
                 $this->respond("error", "Một trong các ghế vượt quá sức chứa của máy bay được phân công.", null, 400);
             }
             $ticketClass = SeatPricing::classForSeat($passenger["seat"], $flight["suc_chua"]);
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if ($ticketClass === null || (
                 $passenger["requested_ticket_class"] !== null
                 && $passenger["requested_ticket_class"] !== $ticketClass
@@ -275,6 +290,7 @@ final class PublicBookingController
         $this->respond("success", $message, $responseData, 201);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function reviewRequest(PDO $db, PublicBookingRepository $repository): never
     {
         $data = $this->readPayload();
@@ -317,6 +333,7 @@ final class PublicBookingController
             $this->respond("error", "Số ghế vượt quá sức chứa của máy bay được phân công.", null, 400);
         }
         $ticketClass = SeatPricing::classForSeat($seat, $capacity);
+        // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
         if ($ticketClass === null || $ticketClass !== $request["hang_ve"]) {
             $this->respond("error", "Hạng vé không hợp lệ với ghế đã chọn.", null, 400);
         }
@@ -368,6 +385,7 @@ final class PublicBookingController
                 $price
             );
         }
+        // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
         if (!$repository->confirmRequest($id, $createdTicket["id"], $paymentConfirmed, $paymentPending)) {
             $this->respond("error", "Yêu cầu đã được xử lý ở nơi khác. Hãy tải lại danh sách.", null, 409);
         }
@@ -385,6 +403,7 @@ final class PublicBookingController
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function reviewGroup(PDO $db, PublicBookingRepository $repository, object $data, string $groupCode): never
     {
         if (mb_strlen($groupCode, "UTF-8") > 20) {
@@ -467,6 +486,7 @@ final class PublicBookingController
         }
 
         $flight = $this->lockBookableFlight($repository, $flightCode, true);
+        // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
         if ($repository->countActiveTickets($flightCode) + count($requests) > $flight["suc_chua"]) {
             $this->respond("error", "Chuyến bay không còn đủ chỗ cho cả nhóm.", null, 409);
         }
@@ -478,6 +498,7 @@ final class PublicBookingController
                 $this->respond("error", "Một trong các ghế vượt quá sức chứa của máy bay.", null, 400);
             }
             $ticketClass = SeatPricing::classForSeat($assignment["seat"], $flight["suc_chua"]);
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if ($ticketClass === null || $ticketClass !== $assignment["requested_class"]) {
                 $this->respond("error", "Ghế xác nhận phải thuộc hạng vé đã chọn cho từng hành khách.", null, 400);
             }
@@ -562,12 +583,15 @@ final class PublicBookingController
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ quản lý và vận hành chuyến bay.
     private function lockBookableFlight(PublicBookingRepository $repository, string $flightCode, bool $lock): array
     {
         $flight = $repository->findFlightForBooking($flightCode, $lock);
+        // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
         if (!$flight) {
             $this->respond("error", "Không tìm thấy chuyến bay được chọn.", null, 404);
         }
+        // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
         if (!SeatPricing::isBookingOpen((string) $flight["trang_thai"], (string) $flight["gio_khoihanh"])) {
             $this->respond("error", "Chuyến bay đã hủy hoặc chỉ còn 30 phút trở xuống; không thể đặt vé.", null, 409);
         }
@@ -575,13 +599,16 @@ final class PublicBookingController
         return $flight;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function ensureCapacity(PublicBookingRepository $repository, string $flightCode, int $capacity): void
     {
+        // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
         if ($repository->countActiveTickets($flightCode) >= $capacity) {
             $this->respond("error", "Chuyến bay đã hết chỗ.", null, 409);
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     private function createPassenger(PublicBookingRepository $repository, array $request): string
     {
         $passenger = new Passenger(
@@ -594,6 +621,7 @@ final class PublicBookingController
         return $repository->createPassengerFromRequest($passenger);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ đặt vé và yêu cầu của khách hàng.
     private function bookingCode(PublicBookingRepository $repository): string
     {
         $alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -607,6 +635,7 @@ final class PublicBookingController
         return $code;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function newRequestGroupCode(PublicBookingRepository $repository): string
     {
         $alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -621,6 +650,7 @@ final class PublicBookingController
         return $code;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     private function activeCustomerAccountId(PDO $db): ?int
     {
         $customerId = filter_var($_SESSION["customer_id"] ?? null, FILTER_VALIDATE_INT);
@@ -638,6 +668,7 @@ final class PublicBookingController
         return $activeId === false ? null : (int) $activeId;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function normalizeSeatCode(string $seat): string
     {
         $seat = strtoupper(trim($seat));
@@ -647,6 +678,7 @@ final class PublicBookingController
         return $seat;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function readPayload(): object
     {
         $raw = file_get_contents("php://input");
@@ -660,6 +692,7 @@ final class PublicBookingController
         return $data;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function requiredText(object $data, string $field, string $label, int $maxLength): string
     {
         if (!isset($data->$field) || !is_string($data->$field)) {
@@ -672,6 +705,7 @@ final class PublicBookingController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function optionalText(object $data, string $field, string $label, int $maxLength): ?string
     {
         if (!property_exists($data, $field) || $data->$field === null || $data->$field === "") {
@@ -690,6 +724,7 @@ final class PublicBookingController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): never
     {
         if ($this->connection instanceof PDO && $this->connection->inTransaction()) {

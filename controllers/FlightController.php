@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File FlightController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -8,6 +15,7 @@ class FlightController
 {
     private Database $database;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(Database $database)
     {
         // Model Flight dùng kết nối MySQL này để đọc và ghi chuyến bay.
@@ -15,6 +23,7 @@ class FlightController
     }
 
     /** Đọc danh sách hoặc kiểm tra dữ liệu để thêm, sửa, xóa chuyến bay. */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): void
     {
         // OPTIONS là yêu cầu kiểm tra trước của trình duyệt, không đọc hay thay đổi lịch bay.
@@ -69,17 +78,21 @@ class FlightController
             if ($action === "delete") {
                 // Giữ lịch sử vé: từ chối xóa chuyến bay còn vé liên kết.
                 $flight->id = filter_var($data->id ?? null, FILTER_VALIDATE_INT);
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if (!$flight->id || $flight->id < 1) {
                     $this->respond("error", "Không tìm thấy hoặc không thể xóa chuyến bay.", null, 404);
                 }
                 // Tìm mã chuyến bay để kiểm tra các vé đang liên kết trước khi xóa.
                 $flightCode = $repository->findCodeById($flight->id);
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if ($flightCode === null) {
                     $this->respond("error", "Không tìm thấy chuyến bay cần xóa.", null, 404);
                 }
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if ($repository->countTicketsByCode($flightCode) > 0) {
                     $this->respond("error", "Không thể xóa chuyến bay đang có vé liên kết vì hệ thống giữ lịch sử vé, check-in và thanh toán. Hãy sửa chuyến bay và chuyển trạng thái sang Hủy.", null, 409);
                 }
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if (!$flight->delete()) {
                     $this->respond("error", "Không thể xóa chuyến bay.", null, 409);
                 }
@@ -147,10 +160,12 @@ class FlightController
             if ($action === "update") {
                 // Giữ lại phân công đường băng hiện có nếu giao diện không gửi trường này.
                 $flightId = filter_var($data->id ?? null, FILTER_VALIDATE_INT);
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if (!$flightId || $flightId < 1) {
                     $this->respond("error", "Mã chuyến bay cần cập nhật không hợp lệ.", null, 400);
                 }
                 $existingFlight = $repository->findForUpdate($flightId);
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if (!$existingFlight) {
                     $this->respond("error", "Không tìm thấy chuyến bay cần cập nhật.", null, 404);
                 }
@@ -239,6 +254,7 @@ class FlightController
                 $db->rollBack();
                 $this->respond("error", "Không thể lưu chuyến bay.", null, 500);
             }
+            // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
             if ($this->effectiveFlightStatus([
                 "trang_thai" => $flight->trang_thai,
                 "gio_khoihanh" => $flight->gio_khoihanh,
@@ -271,6 +287,7 @@ class FlightController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function isValidDateTime(string $value): bool
     {
         // Yêu cầu đúng định dạng YYYY-MM-DD HH:MM:SS; không chấp nhận ngày PHP tự sửa lại.
@@ -282,8 +299,10 @@ class FlightController
             && $date->format("Y-m-d H:i:s") === $value;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ quản lý và vận hành chuyến bay.
     private function effectiveFlightStatus(array $flight): string
     {
+        // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
         if ($flight["trang_thai"] === "Huy") {
             return "Huy";
         }
@@ -302,6 +321,7 @@ class FlightController
         return (string) $flight["trang_thai"];
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     private function completeArrivedBaggage(PDO $db, array $flightCodes): void
     {
         try {
@@ -329,6 +349,7 @@ class FlightController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): void
     {
         // Dùng chung cấu trúc JSON để frontend phân biệt lỗi validation, conflict và thành công.

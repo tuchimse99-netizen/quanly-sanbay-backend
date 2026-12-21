@@ -1,12 +1,21 @@
 <?php
+/*
+ * Vai trò chính:
+ * File AirlineController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 final class AirlineController
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private Database $database)
     {
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): void
     {
         if ($method === "OPTIONS") {
@@ -51,6 +60,7 @@ final class AirlineController
                 if ($code === null) {
                     $this->respond("error", "Không tìm thấy hãng hàng không.", null, 404);
                 }
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if ($repository->countFlightsByCode($code) > 0) {
                     $this->respond("error", "Không thể xóa hãng đang được chuyến bay sử dụng.", null, 409);
                 }
@@ -88,6 +98,7 @@ final class AirlineController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function requiredText(object $data, string $field, string $label, int $maxLength): string
     {
         if (!isset($data->$field) || !is_string($data->$field)) {
@@ -100,6 +111,7 @@ final class AirlineController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function optionalImage(object $data, string $field, string $label): ?string
     {
         if (!property_exists($data, $field) || $data->$field === null || $data->$field === "") {
@@ -126,6 +138,7 @@ final class AirlineController
         return $image;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): never
     {
         http_response_code($httpStatus);

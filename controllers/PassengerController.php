@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File PassengerController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -8,6 +15,7 @@ class PassengerController
 {
     private Database $database;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(Database $database)
     {
         // Controller nhận cấu hình database dùng chung từ API entry point.
@@ -15,6 +23,7 @@ class PassengerController
     }
 
     /** Chọn nhánh xử lý theo HTTP method và action gửi trong JSON. */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method, string $role): void
     {
         // OPTIONS là bước kiểm tra quyền gọi từ trình duyệt, không phải thao tác hồ sơ.
@@ -27,10 +36,12 @@ class PassengerController
             $repository = new PassengerRepository($this->database->getConnection());
 
             if ($method === "GET") {
+                // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
                 if ($role !== "Administrator" && (isset($_GET["id"]) || isset($_GET["detail"]))) {
                     $this->respond("error", "Bạn không có quyền xem chi tiết hồ sơ hành khách.", null, 403);
                 }
                 $passengers = $repository->findAll();
+                // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
                 if ($role !== "Administrator") {
                     foreach ($passengers as &$passenger) {
                         $identity = (string) $passenger["cccd_passport"];
@@ -76,6 +87,7 @@ class PassengerController
                 if ($passengerCode === null) {
                     $this->respond("error", "Không tìm thấy hành khách cần xóa.", null, 404);
                 }
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if ($repository->hasTickets($passengerCode)) {
                     $this->respond("error", "Không thể xóa hành khách đang có vé hoặc lịch sử chuyến bay", null, 409);
                 }
@@ -123,6 +135,7 @@ class PassengerController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function requiredText(object $data, string $field, string $label, int $maxLength): string
     {
         // Kiểm tra trường bắt buộc, loại bỏ khoảng trắng thừa và giới hạn độ dài UTF-8.
@@ -136,6 +149,7 @@ class PassengerController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function optionalText(object $data, string $field, string $label, int $maxLength): ?string
     {
         // Trường tùy chọn rỗng được chuẩn hóa thành NULL để lưu đúng vào database.
@@ -155,6 +169,7 @@ class PassengerController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): void
     {
         // Trả JSON rồi dừng request để tránh chạy tiếp sang nhánh xử lý khác.

@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File SettingsController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 /** Kiểm tra dữ liệu cài đặt và quản lý giao dịch lưu cấu hình. */
 final class SettingsController
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private Database $database)
     {
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): never
     {
         $db = null;

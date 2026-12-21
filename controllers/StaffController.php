@@ -1,12 +1,21 @@
 <?php
+/*
+ * Vai trò chính:
+ * File StaffController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 final class StaffController
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private Database $database)
     {
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): void
     {
         if ($method === "OPTIONS") {
@@ -89,6 +98,7 @@ final class StaffController
                 $passwordLength = is_string($password)
                     ? (function_exists("mb_strlen") ? mb_strlen($password, "UTF-8") : strlen($password))
                     : 0;
+                // Kiểm tra thông tin đăng nhập và trạng thái xác thực của tài khoản.
                 if (!is_string($password) || $passwordLength < 10 || strlen($password) > 72) {
                     $this->respond("error", "Mật khẩu phải có ít nhất 10 ký tự và tối đa 72 byte.", null, 422);
                 }
@@ -107,6 +117,7 @@ final class StaffController
             $oldAccountId = null;
             if ($action === "update") {
                 $currentStaff = $repository->findForUpdate($id);
+                // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
                 if ($currentStaff === null) {
                     $db->rollBack();
                     $this->respond("error", "Không tìm thấy hồ sơ nhân sự.", null, 404);
@@ -161,21 +172,25 @@ final class StaffController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function validateStaffAccount(StaffRepository $repository, ?int $accountId, ?int $staffId): void
     {
         if ($accountId === null) {
             return;
         }
 
+        // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
         if (!$repository->accountHasStaffRole($accountId)) {
             $this->respond("error", "Chỉ có thể liên kết tài khoản Nhân viên đang tồn tại.", null, 400);
         }
 
+        // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
         if ($repository->accountLinkedToOtherStaff($accountId, $staffId)) {
             $this->respond("error", "Tài khoản này đã được liên kết với hồ sơ nhân sự khác.", null, 409);
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function readAccountId(object $data): ?int
     {
         if (!property_exists($data, "taikhoan_id") || $data->taikhoan_id === null || $data->taikhoan_id === "") {
@@ -188,6 +203,7 @@ final class StaffController
         return $id;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function nextEmployeeCode(StaffRepository $repository, int $start): string
     {
         for ($candidate = $start; ; $candidate++) {
@@ -198,6 +214,7 @@ final class StaffController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function requiredText(object $data, string $field, string $label, int $maxLength): string
     {
         if (!isset($data->$field) || !is_string($data->$field)) {
@@ -210,6 +227,7 @@ final class StaffController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function optionalText(object $data, string $field, string $label, int $maxLength): ?string
     {
         if (!property_exists($data, $field) || $data->$field === null || $data->$field === "") {
@@ -228,6 +246,7 @@ final class StaffController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function optionalImage(object $data, string $field, string $label): ?string
     {
         if (!property_exists($data, $field) || $data->$field === null || $data->$field === "") {
@@ -254,6 +273,7 @@ final class StaffController
         return $image;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function readStatus(object $data): string
     {
         $status = $data->trang_thai ?? null;
@@ -263,6 +283,7 @@ final class StaffController
         return $status;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): never
     {
         http_response_code($httpStatus);

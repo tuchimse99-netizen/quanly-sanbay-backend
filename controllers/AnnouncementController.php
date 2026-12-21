@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File AnnouncementController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -8,6 +15,7 @@ class AnnouncementController
 {
     private Database $database;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(Database $database)
     {
         // Nhận database connection để controller chỉ điều phối request và nghiệp vụ.
@@ -15,6 +23,7 @@ class AnnouncementController
     }
 
     /** Đọc thông báo phù hợp vai trò hoặc tạo thông báo/điều phối mới. */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): void
     {
         // OPTIONS là bước kiểm tra trước của trình duyệt khi gọi API từ giao diện khác địa chỉ.
@@ -26,6 +35,7 @@ class AnnouncementController
         // Danh tính và vai trò chỉ lấy từ phiên phía máy chủ, không tin dữ liệu client gửi.
         $userId = filter_var($_SESSION["user_id"] ?? null, FILTER_VALIDATE_INT);
         $role = $this->canonicalRole((string) ($_SESSION["role"] ?? ""));
+        // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
         if (!$userId || $role === null) {
             $this->respond("error", "Vui lòng đăng nhập bằng tài khoản chủ sân bay hoặc nhân viên.", 401);
             return;
@@ -68,6 +78,7 @@ class AnnouncementController
             }
 
             // Chỉ chủ sân bay được phát thông báo chung; cả hai vai trò có thể điều phối nội bộ.
+            // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
             if ($type === "announcement" && $role !== "Administrator") {
                 $this->respond("error", "Chỉ chủ sân bay được phát thông báo chung.", 403);
                 return;
@@ -76,6 +87,7 @@ class AnnouncementController
             $title = $this->requiredText($data, "tieu_de", "tiêu đề", 255);
             $content = $this->requiredText($data, "noi_dung", "nội dung", 5000);
             $flightCode = $this->optionalText($data, "ma_chuyenbay", 50);
+            // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
             if ($flightCode !== null && !$repository->flightExists($flightCode)) {
                 $this->respond("error", "Không tìm thấy chuyến bay được liên kết.", 400);
                 return;
@@ -111,6 +123,7 @@ class AnnouncementController
         }
     }
 
+    // Ghi chú nghiệp vụ: Kiểm tra quyền truy cập và vai trò người dùng trước khi thực hiện nghiệp vụ.
     private function canonicalRole(string $role): ?string
     {
         // Chấp nhận giá trị role cũ/mới nhưng chỉ trả về hai vai trò chuẩn của hệ thống.
@@ -119,12 +132,14 @@ class AnnouncementController
         if (in_array($normalized, ["administrator", "admin", "chủ", "chu", "chủ sân bay", "chu san bay"], true)) {
             return "Administrator";
         }
+        // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
         if (in_array($normalized, ["nhân viên", "nhan vien", "employee", "staff"], true)) {
             return "Nhân viên";
         }
         return null;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function requiredText(object $data, string $field, string $label, int $maxLength): string
     {
         // Kiểm tra tiêu đề/nội dung bắt buộc và chiều dài tối đa.
@@ -140,6 +155,7 @@ class AnnouncementController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function optionalText(object $data, string $field, int $maxLength): ?string
     {
         // Mã chuyến bay có thể bỏ trống; nếu có thì phải là chuỗi trong giới hạn.
@@ -161,6 +177,7 @@ class AnnouncementController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, int $httpStatus, ?array $data = null): void
     {
         // Kết thúc request bằng phản hồi JSON thống nhất.

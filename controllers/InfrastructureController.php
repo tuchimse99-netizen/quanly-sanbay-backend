@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File InfrastructureController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -8,6 +15,7 @@ class InfrastructureController
 {
     private Database $database;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(Database $database)
     {
         // Kết nối được truyền từ điểm vào API, giúp controller tập trung vào nghiệp vụ.
@@ -15,6 +23,7 @@ class InfrastructureController
     }
 
     /** GET đọc hạ tầng; POST thực hiện thao tác được nêu trong trường action. */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): void
     {
         // OPTIONS chỉ xác nhận trình duyệt được phép gọi API; không thay đổi dữ liệu.
@@ -61,9 +70,11 @@ class InfrastructureController
                     if (!$current) {
                         $this->respond("error", "Không tìm thấy cổng cần cập nhật.", null, 404);
                     }
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     if ($current["ma_cong"] !== $code && $repository->gateFlightCounts($current["ma_cong"])["flight_count"] > 0) {
                         $this->respond("error", "Không thể đổi mã cổng đang được lịch chuyến bay tham chiếu.", null, 409);
                     }
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     if ($status === "Bao tri" && $current["ma_cong"] === $code && $repository->gateFlightCounts($code)["upcoming_flight_count"] > 0) {
                         $this->respond("error", "Không thể chuyển sang bảo trì khi còn chuyến bay sắp sử dụng cổng này.", null, 409);
                     }
@@ -82,6 +93,7 @@ class InfrastructureController
                 if (!$gate) {
                     $this->respond("error", "Không tìm thấy cổng cần xóa.", null, 404);
                 }
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if ($repository->gateFlightCounts($gate["ma_cong"])["flight_count"] > 0) {
                     $this->respond("error", "Cổng đang được chuyến bay tham chiếu. Hãy đổi hoặc bỏ cổng trên các chuyến bay trước khi xóa.", null, 409);
                 }
@@ -105,6 +117,7 @@ class InfrastructureController
                     if (!$current) {
                         $this->respond("error", "Không tìm thấy đường băng cần cập nhật.", null, 404);
                     }
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     if ($status === "Bao tri" && $repository->runwayFlightCounts($current["ma_duong_bang"])["upcoming_flight_count"] > 0) {
                         $this->respond("error", "Không thể chuyển sang bảo trì khi còn chuyến bay sắp sử dụng đường băng này.", null, 409);
                     }
@@ -123,6 +136,7 @@ class InfrastructureController
                 if (!$runway) {
                     $this->respond("error", "Không tìm thấy đường băng cần xóa.", null, 404);
                 }
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if ($repository->runwayFlightCounts($runway["ma_duong_bang"])["flight_count"] > 0) {
                     $this->respond("error", "Đường băng đang được chuyến bay tham chiếu. Hãy đổi hoặc bỏ đường băng trên các chuyến bay trước khi xóa.", null, 409);
                 }
@@ -144,6 +158,7 @@ class InfrastructureController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function infrastructureText(object $data, string $field, int $maxLength): string
     {
         // Dùng chung kiểm tra cho mã/tên: phải là chữ, không rỗng và không vượt giới hạn cột.
@@ -157,6 +172,7 @@ class InfrastructureController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function infrastructureId(object $data): int
     {
         // Chỉ nhận ID nguyên dương để tránh cập nhật/xóa nhầm bản ghi.
@@ -167,6 +183,7 @@ class InfrastructureController
         return $id;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): void
     {
         // Chuẩn hóa JSON response và kết thúc để không chạy thêm nhánh xử lý.

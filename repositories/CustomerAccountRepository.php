@@ -1,12 +1,21 @@
 <?php
+/*
+ * Vai trò chính:
+ * File CustomerAccountRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 final class CustomerAccountRepository
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private PDO $connection)
     {
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findByIdentifier(string $identifier): ?array
     {
         $statement = $this->connection->prepare(
@@ -23,6 +32,7 @@ final class CustomerAccountRepository
         return $account === false ? null : $account;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findById(int $id): ?array
     {
         $statement = $this->connection->prepare(
@@ -36,11 +46,13 @@ final class CustomerAccountRepository
         return $account === false ? null : $account;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function countAdminAccounts(): int
     {
         return (int) $this->connection->query("SELECT COUNT(*) FROM tai_khoan_khach_hang")->fetchColumn();
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findAdminSummaries(string $search): array
     {
         $where = "";
@@ -83,6 +95,7 @@ final class CustomerAccountRepository
         return $accounts;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý trao đổi với Chatbot AI và trả thông tin hỗ trợ quản lý sân bay.
     public function findAdminDetailsById(int $id): ?array
     {
         $statement = $this->connection->prepare(
@@ -109,6 +122,7 @@ final class CustomerAccountRepository
         ];
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function setActiveStatus(int $id, bool $isActive): void
     {
         $statement = $this->connection->prepare(
@@ -120,6 +134,7 @@ final class CustomerAccountRepository
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Kiểm tra quyền truy cập và vai trò người dùng trước khi thực hiện nghiệp vụ.
     public function logAdminAccess(
         int $actorUserId,
         ?int $customerAccountId,
@@ -144,6 +159,7 @@ final class CustomerAccountRepository
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Kiểm tra quyền truy cập và vai trò người dùng trước khi thực hiện nghiệp vụ.
     public function findRecentAdminAccessLogs(int $customerAccountId): array
     {
         $statement = $this->connection->prepare(
@@ -161,6 +177,7 @@ final class CustomerAccountRepository
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function createAccount(
         string $email,
         string $passwordHash,
@@ -183,6 +200,7 @@ final class CustomerAccountRepository
         return $accountId;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findPassengerProfiles(int $accountId): array
     {
         $statement = $this->connection->prepare(
@@ -203,6 +221,7 @@ final class CustomerAccountRepository
         return $profiles;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function savePassengerProfile(int $accountId, array $profile): void
     {
         $existing = $this->connection->prepare(
@@ -244,6 +263,7 @@ final class CustomerAccountRepository
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function updatePassengerProfile(int $accountId, int $profileId, array $profile): bool
     {
         $statement = $this->connection->prepare(
@@ -284,6 +304,7 @@ final class CustomerAccountRepository
         return $exists->fetchColumn() !== false;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý trao đổi với Chatbot AI và trả thông tin hỗ trợ quản lý sân bay.
     private static function maskEmail(string $email): string
     {
         $parts = explode("@", $email, 2);
@@ -296,6 +317,7 @@ final class CustomerAccountRepository
         return $visibleCharacter . "•••@" . $parts[1];
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private static function maskPhone(string $phone): string
     {
         if (mb_strlen($phone, "UTF-8") <= 4) {

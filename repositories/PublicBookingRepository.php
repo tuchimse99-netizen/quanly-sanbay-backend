@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File PublicBookingRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 /** Truy vấn yêu cầu đặt vé và lưu các bước xác nhận trong MySQL. */
 final class PublicBookingRepository
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private PDO $connection)
     {
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findRequests(): array
     {
         $statement = $this->connection->query(
@@ -35,6 +44,7 @@ final class PublicBookingRepository
         return $requests;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ quản lý và vận hành chuyến bay.
     public function findFlightForSeatMap(string $flightCode): ?array
     {
         $statement = $this->connection->prepare(
@@ -49,6 +59,7 @@ final class PublicBookingRepository
         return $flight === false ? null : $flight;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findReservations(string $flightCode): array
     {
         $statement = $this->connection->prepare(
@@ -62,6 +73,7 @@ final class PublicBookingRepository
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý trao đổi với Chatbot AI và trả thông tin hỗ trợ quản lý sân bay.
     public function findAvailableFlights(): array
     {
         $statement = $this->connection->query(
@@ -92,6 +104,7 @@ final class PublicBookingRepository
         return $flights;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ quản lý và vận hành chuyến bay.
     public function findFlightForBooking(string $flightCode, bool $lock): ?array
     {
         $lockClause = $lock ? " FOR UPDATE" : "";
@@ -107,6 +120,7 @@ final class PublicBookingRepository
         return $flight === false ? null : $flight;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findOccupiedSeatsForUpdate(string $flightCode): array
     {
         $statement = $this->connection->prepare(
@@ -118,6 +132,7 @@ final class PublicBookingRepository
         return $statement->fetchAll(PDO::FETCH_COLUMN);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function requestGroupCodeExists(string $groupCode): bool
     {
         $statement = $this->connection->prepare(
@@ -128,6 +143,7 @@ final class PublicBookingRepository
         return (bool) $statement->fetchColumn();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function createRequest(
         PublicBookingRequest $request,
         string $groupCode,
@@ -181,6 +197,7 @@ final class PublicBookingRepository
         return $code;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function saveCustomerPassengerProfile(int $accountId, array $passenger): void
     {
         $existing = $this->connection->prepare(
@@ -234,6 +251,7 @@ final class PublicBookingRepository
         $statement->execute($values);
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findCustomerPassengerProfiles(int $accountId): array
     {
         $statement = $this->connection->prepare(
@@ -254,6 +272,7 @@ final class PublicBookingRepository
         return $profiles;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findGroupRequestsForUpdate(string $groupCode): array
     {
         $statement = $this->connection->prepare(
@@ -273,6 +292,7 @@ final class PublicBookingRepository
         return $requests;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findRequestForUpdate(int $id): ?array
     {
         $statement = $this->connection->prepare(
@@ -284,6 +304,7 @@ final class PublicBookingRepository
         return $request === false ? null : $request;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function rejectRequest(int $id): void
     {
         $statement = $this->connection->prepare(
@@ -292,6 +313,7 @@ final class PublicBookingRepository
         $statement->execute([":id" => $id]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function rejectGroup(string $groupCode): void
     {
         $statement = $this->connection->prepare(
@@ -302,6 +324,7 @@ final class PublicBookingRepository
         $statement->execute([":code" => $groupCode]);
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findPassengerByIdentityForUpdate(string $identity): ?array
     {
         $statement = $this->connection->prepare(
@@ -314,6 +337,7 @@ final class PublicBookingRepository
         return $passenger === false ? null : $passenger;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function createPassengerFromRequest(Passenger $passenger): string
     {
         $statement = $this->connection->prepare(
@@ -345,6 +369,7 @@ final class PublicBookingRepository
         return $code;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ đặt vé và yêu cầu của khách hàng.
     public function updatePassengerFromBooking(Passenger $passenger): void
     {
         $statement = $this->connection->prepare(
@@ -368,6 +393,7 @@ final class PublicBookingRepository
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function ticketCodeExists(string $code): bool
     {
         $statement = $this->connection->prepare(
@@ -378,6 +404,7 @@ final class PublicBookingRepository
         return (bool) $statement->fetchColumn();
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function createTicket(Ticket $ticket): array
     {
         $statement = $this->connection->prepare(
@@ -405,6 +432,7 @@ final class PublicBookingRepository
         return ["id" => $id, "ma_ve" => $code, "ma_dat_cho" => $ticket->bookingCode];
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function recordPayment(int $ticketId, string $method, string $price, string $source): void
     {
         $statement = $this->connection->prepare(
@@ -420,6 +448,7 @@ final class PublicBookingRepository
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function recordPendingPayment(int $ticketId, string $method, string $price): void
     {
         $statement = $this->connection->prepare(
@@ -434,6 +463,7 @@ final class PublicBookingRepository
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function confirmRequest(
         int $requestId,
         int $ticketId,
@@ -466,6 +496,7 @@ final class PublicBookingRepository
         return $statement->rowCount() === 1;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function countActiveTickets(string $flightCode): int
     {
         $statement = $this->connection->prepare(

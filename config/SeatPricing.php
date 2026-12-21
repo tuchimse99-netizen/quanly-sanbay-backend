@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File SeatPricing thuộc phần config của hệ thống quản lý sân bay.
+ * Cung cấp cấu hình dùng chung cho hệ thống.
+ * Quản lý kết nối, quyền truy cập hoặc tham số vận hành.
+ */
+
 declare(strict_types=1);
 
 final class SeatPricing
@@ -13,6 +20,7 @@ final class SeatPricing
         "Thuong gia" => 4500000,
     ];
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public static function effectiveCapacity(mixed $capacity): int
     {
         return $capacity === null
@@ -20,6 +28,7 @@ final class SeatPricing
             : max(0, min(self::MAX_CAPACITY, (int) $capacity));
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public static function indexForSeat(string $seat, int $capacity): ?int
     {
         if (!preg_match('/^0*([1-9][0-9]*)([A-J])$/i', trim($seat), $parts)) {
@@ -51,6 +60,7 @@ final class SeatPricing
         return $index < $capacity ? $index : null;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public static function classForSeat(string $seat, int $capacity): ?string
     {
         $index = self::indexForSeat($seat, $capacity);
@@ -83,16 +93,19 @@ final class SeatPricing
         return "Pho thong";
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public static function priceForClass(string $ticketClass): ?int
     {
         return self::PRICES[$ticketClass] ?? null;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public static function isLastMinuteDiscount(
         string $flightStatus,
         string $departureAt,
         ?DateTimeImmutable $now = null
     ): bool {
+        // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
         if (!in_array($flightStatus, ["Dung gio", "Hoan"], true)) {
             return false;
         }
@@ -102,6 +115,7 @@ final class SeatPricing
         return $secondsUntilDeparture > 1800 && $secondsUntilDeparture <= 7200;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ đặt vé và yêu cầu của khách hàng.
     public static function isBookingOpen(
         string $flightStatus,
         string $departureAt,
@@ -110,6 +124,7 @@ final class SeatPricing
         return $flightStatus !== "Huy" && self::secondsUntilDeparture($departureAt, $now) > 1800;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ quản lý và vận hành chuyến bay.
     public static function priceForFlightClass(
         array $flight,
         string $ticketClass,
@@ -129,6 +144,7 @@ final class SeatPricing
             : $price;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý trao đổi với Chatbot AI và trả thông tin hỗ trợ quản lý sân bay.
     public static function flightFareDetails(array $flight): array
     {
         $discountedPrices = [];
@@ -148,6 +164,7 @@ final class SeatPricing
         ];
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private static function secondsUntilDeparture(string $departureAt, ?DateTimeImmutable $now): int
     {
         $timezone = new DateTimeZone("Asia/Ho_Chi_Minh");

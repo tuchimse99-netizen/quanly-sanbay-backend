@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File AircraftController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 /** Kiểm tra yêu cầu máy bay và điều phối thao tác qua repository. */
 final class AircraftController
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private Database $database)
     {
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): never
     {
         try {
@@ -39,6 +48,7 @@ final class AircraftController
             }
 
             if ($action === "delete_aircraft") {
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if ($repository->countFlights($id) > 0) {
                     $this->respond("error", "Không thể xóa máy bay đang được lịch bay tham chiếu.", null, 409);
                 }
@@ -115,6 +125,7 @@ final class AircraftController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function requiredText(object $data, string $field, int $maxLength): string
     {
         $value = $data->{$field} ?? null;
@@ -125,6 +136,7 @@ final class AircraftController
         return trim($value);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): never
     {
         http_response_code($httpStatus);

@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File AnalyticsController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -8,6 +15,7 @@ class AnalyticsController
 {
     private Database $database;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(Database $database)
     {
         // Nhận kết nối MySQL được tạo ở điểm tiếp nhận yêu cầu.
@@ -15,6 +23,7 @@ class AnalyticsController
     }
 
     /** Báo cáo chỉ đọc nên endpoint chỉ cho phép phương thức GET. */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): void
     {
         if ($method === "OPTIONS") {
@@ -38,6 +47,7 @@ class AnalyticsController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, int $httpStatus, ?array $data = null): void
     {
         // Giữ phản hồi có status, message tùy chọn và data tùy chọn.

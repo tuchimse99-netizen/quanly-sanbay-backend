@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File AnnouncementRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 /** Truy vấn thông báo theo vai trò và lưu thông báo mới. */
 final class AnnouncementRepository
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private PDO $connection)
     {
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findForUser(int $userId, string $role): array
     {
         $messageQuery = $this->connection->prepare(
@@ -41,6 +50,7 @@ final class AnnouncementRepository
         ];
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ quản lý và vận hành chuyến bay.
     public function flightExists(string $flightCode): bool
     {
         $statement = $this->connection->prepare(
@@ -51,6 +61,7 @@ final class AnnouncementRepository
         return (bool) $statement->fetchColumn();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function create(Announcement $announcement): int {
         $statement = $this->connection->prepare(
             "INSERT INTO thong_bao

@@ -1,12 +1,21 @@
 <?php
+/*
+ * Vai trò chính:
+ * File BaggageController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 final class BaggageController
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private Database $database)
     {
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): void
     {
         if ($method === "OPTIONS") {
@@ -53,6 +62,7 @@ final class BaggageController
 
             if ($action === "create") {
                 $ticketId = filter_var($data->ve_maybay_id ?? null, FILTER_VALIDATE_INT);
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if (!$ticketId || $ticketId < 1) {
                     $this->respond("error", "Vui lòng chọn vé của hành khách.", null, 400);
                 }
@@ -62,6 +72,7 @@ final class BaggageController
 
                 $db->beginTransaction();
                 $ticket = $repository->findTicketForUpdate($ticketId);
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if (!$ticket || $ticket["trang_thai"] === "Da huy") {
                     $db->rollBack();
                     $this->respond("error", "Không thể gắn hành lý với vé không tồn tại hoặc đã hủy.", null, 409);
@@ -85,6 +96,7 @@ final class BaggageController
             }
 
             $ticketId = $repository->findBaggageTicketId($id);
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if ($ticketId === null) {
                 $this->respond("error", "Không tìm thấy hành lý cần cập nhật.", null, 404);
             }
@@ -101,6 +113,7 @@ final class BaggageController
             $db->beginTransaction();
             $ticket = $repository->findTicketForUpdate($ticketId);
             $currentBaggage = $repository->findBaggageForUpdate($id);
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if (!$ticket || !$currentBaggage || $currentBaggage["ve_maybay_id"] !== $ticketId) {
                 $db->rollBack();
                 $this->respond("error", "Không tìm thấy hành lý hoặc vé liên kết hợp lệ.", null, 404);
@@ -173,6 +186,7 @@ final class BaggageController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function isAllowedStatusTransition(string $currentStatus, string $nextStatus): bool
     {
         if ($currentStatus === $nextStatus) {
@@ -190,6 +204,7 @@ final class BaggageController
         return in_array($nextStatus, $allowedNextStatuses[$currentStatus] ?? [], true);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function requiredEnum(object $data, string $field, array $allowed, string $label): string
     {
         $value = $data->$field ?? null;
@@ -199,6 +214,7 @@ final class BaggageController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function weight(mixed $value): float
     {
         if (!is_numeric($value)) {
@@ -211,6 +227,7 @@ final class BaggageController
         return $weight;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function optionalNote(mixed $value): ?string
     {
         if ($value === null || (is_string($value) && trim($value) === "")) {
@@ -222,6 +239,7 @@ final class BaggageController
         return trim($value);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function checkedBaggageAllowance(array $ticket): ?int
     {
         $allowances = [
@@ -233,12 +251,14 @@ final class BaggageController
         return is_string($ticketClass) ? ($allowances[$ticketClass] ?? null) : null;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function baggageLimitMessage(float $totalWeight, int $allowance): string
     {
         $formattedWeight = rtrim(rtrim(number_format($totalWeight, 2, ".", ""), "0"), ".");
         return "Tổng hành lý ký gửi {$formattedWeight} kg vượt hạn mức {$allowance} kg của hạng vé. Vui lòng báo khách giảm trọng lượng hoặc hủy vé theo chính sách.";
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): never
     {
         http_response_code($httpStatus);

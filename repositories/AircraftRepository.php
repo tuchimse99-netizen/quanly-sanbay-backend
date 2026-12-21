@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File AircraftRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 /** Truy vấn và lưu dữ liệu máy bay cùng các liên kết chuyến bay. */
 final class AircraftRepository
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private PDO $connection)
     {
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findAll(): array
     {
         $statement = $this->connection->query(
@@ -51,6 +60,7 @@ final class AircraftRepository
         return $aircraft;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ quản lý và vận hành chuyến bay.
     public function countFlights(int $id): int
     {
         $statement = $this->connection->prepare(
@@ -61,6 +71,7 @@ final class AircraftRepository
         return (int) $statement->fetchColumn();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function delete(int $id): int
     {
         $statement = $this->connection->prepare("DELETE FROM may_bay WHERE id = :id");
@@ -69,6 +80,7 @@ final class AircraftRepository
         return $statement->rowCount();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function create(Aircraft $aircraft): void
     {
         $statement = $this->connection->prepare(
@@ -82,6 +94,7 @@ final class AircraftRepository
         $statement->execute($this->parameters($aircraft));
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function update(int $id, Aircraft $aircraft): int
     {
         $values = $this->parameters($aircraft);
@@ -99,6 +112,7 @@ final class AircraftRepository
         return $statement->rowCount();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function parameters(Aircraft $aircraft): array
     {
         return [
@@ -114,6 +128,7 @@ final class AircraftRepository
         ];
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function exists(int $id): bool
     {
         $statement = $this->connection->prepare("SELECT id FROM may_bay WHERE id = :id");

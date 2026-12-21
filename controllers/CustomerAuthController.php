@@ -1,12 +1,21 @@
 <?php
+/*
+ * Vai trò chính:
+ * File CustomerAuthController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 final class CustomerAuthController
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private Database $database)
     {
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method, string $action): never
     {
         try {
@@ -25,6 +34,7 @@ final class CustomerAuthController
             if ($method === "POST" && $action === "admin_status") {
                 $this->adminUpdateStatus();
             }
+            // Kiểm tra thông tin đăng nhập và trạng thái xác thực của tài khoản.
             if ($method === "POST" && $action === "login") {
                 $this->login();
             }
@@ -83,6 +93,7 @@ final class CustomerAuthController
         }
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     private function adminList(): never
     {
         $admin = ApiAccess::requireRole("Administrator");
@@ -103,6 +114,7 @@ final class CustomerAuthController
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function adminCount(): never
     {
         ApiAccess::requireRole("Administrator");
@@ -113,6 +125,7 @@ final class CustomerAuthController
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý trao đổi với Chatbot AI và trả thông tin hỗ trợ quản lý sân bay.
     private function adminDetail(): never
     {
         $admin = ApiAccess::requireRole("Administrator");
@@ -139,6 +152,7 @@ final class CustomerAuthController
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     private function adminUpdateStatus(): never
     {
         $admin = ApiAccess::requireRole("Administrator");
@@ -184,6 +198,7 @@ final class CustomerAuthController
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function register(): never
     {
         $data = $this->readPayload();
@@ -200,6 +215,7 @@ final class CustomerAuthController
         if (!preg_match("/^[0-9]{10}$/D", $phone)) {
             ApiAccess::respond("Số điện thoại phải gồm đúng 10 chữ số.", 422);
         }
+        // Kiểm tra thông tin đăng nhập và trạng thái xác thực của tài khoản.
         if (mb_strlen($password, "UTF-8") < 8 || mb_strlen($password, "UTF-8") > 200) {
             ApiAccess::respond("Mật khẩu phải có từ 8 đến 200 ký tự.", 422);
         }
@@ -237,6 +253,7 @@ final class CustomerAuthController
         ], 201);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ đăng nhập, xác thực tài khoản hoặc đăng xuất.
     private function login(): never
     {
         $data = $this->readPayload();
@@ -268,6 +285,7 @@ final class CustomerAuthController
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function currentCustomer(): never
     {
         $customer = $this->requireCustomer();
@@ -286,6 +304,7 @@ final class CustomerAuthController
         ]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function requireCustomer(): array
     {
         $expiresAt = filter_var($_SESSION["auth_expires_at"] ?? null, FILTER_VALIDATE_INT);
@@ -305,6 +324,7 @@ final class CustomerAuthController
         return $customer;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function startCustomerSession(int $customerId): string
     {
         if (!session_regenerate_id(true)) {
@@ -318,6 +338,7 @@ final class CustomerAuthController
         return session_id();
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function validateProfile(object $data): array
     {
         $name = trim((string) ($data->ho_ten ?? ""));
@@ -363,6 +384,7 @@ final class CustomerAuthController
         ];
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function readPayload(): object
     {
         $data = json_decode((string) file_get_contents("php://input"));
@@ -373,6 +395,7 @@ final class CustomerAuthController
         return $data;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(array $payload, int $statusCode = 200): never
     {
         http_response_code($statusCode);

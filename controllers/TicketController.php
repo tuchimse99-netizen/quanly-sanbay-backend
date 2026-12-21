@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File TicketController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -9,6 +16,7 @@ class TicketController
     private Database $database;
     private ?PDO $connection = null;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(Database $database)
     {
         // Nhận kết nối từ API để mọi truy vấn trong request dùng cùng cấu hình.
@@ -16,6 +24,7 @@ class TicketController
     }
 
     /** Xử lý truy vấn danh sách hoặc thao tác vé theo action của request. */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): void
     {
         // OPTIONS là yêu cầu kiểm tra trước của trình duyệt, không xử lý nghiệp vụ vé.
@@ -33,6 +42,7 @@ class TicketController
             if ($method === "GET") {
                 if (isset($_GET["seat_map"])) {
                     $flightCode = $_GET["seat_map"];
+                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     if (!is_string($flightCode) || trim($flightCode) === "" || mb_strlen(trim($flightCode), "UTF-8") > 50) {
                         $this->respond("error", "Mã chuyến bay không hợp lệ.", null, 400);
                     }
@@ -67,20 +77,24 @@ class TicketController
                     $this->respond("error", "ID vé không hợp lệ.", null, 400);
                 }
                 $currentTicket = $repository->findForAction($id);
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if (!$currentTicket) {
                     $this->respond("error", "Không tìm thấy vé cần xử lý.", null, 404);
                 }
             }
 
             if ($action === "check_in") {
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if ($currentTicket["trang_thai"] !== "Da dat") {
                     $this->respond("error", "Chỉ vé đã đặt mới được làm thủ tục check-in.", null, 409);
                 }
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if ($currentTicket["flight_status"] === "Huy" || strtotime($currentTicket["gio_khoihanh"]) <= time()) {
                     $this->respond("error", "Không thể check-in cho chuyến bay đã hủy hoặc đã khởi hành.", null, 409);
                 }
 
                 $db->beginTransaction();
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if ($currentTicket["payment_status"] !== "Da thanh toan") {
                     $paymentMethod = $data->payment_method ?? null;
                     if (!is_string($paymentMethod) || !in_array($paymentMethod, ["Tien mat", "Chuyen khoan QR"], true)) {
@@ -90,6 +104,7 @@ class TicketController
                         $this->respond("error", "Nhân viên cần xác nhận đã nhận đủ tiền trước khi check-in.", null, 409);
                     }
 
+                    // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                     if ($currentTicket["payment_id"] !== null) {
                         if (
                             $currentTicket["payment_status"] !== "Cho xac nhan"
@@ -120,6 +135,7 @@ class TicketController
 
             if ($action === "cancel") {
                 // Chỉ vé chưa check-in mới được hủy; cập nhật trạng thái thay vì xóa lịch sử.
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if ($currentTicket["trang_thai"] !== "Da dat") {
                     $this->respond("error", "Chỉ vé đã đặt mới có thể hủy.", null, 409);
                 }
@@ -131,9 +147,11 @@ class TicketController
 
             if ($action === "delete") {
                 // Chỉ cho xóa vé đang đặt; vé đã check-in/hủy cần được giữ lại làm lịch sử.
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if ($currentTicket["trang_thai"] !== "Da dat") {
                     $this->respond("error", "Chỉ vé đang ở trạng thái đã đặt mới có thể xóa. Vé đã check-in hoặc đã hủy được giữ để bảo toàn lịch sử.", null, 409);
                 }
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if ($currentTicket["payment_id"] !== null) {
                     $this->respond("error", "Vé có lịch sử thanh toán không thể xóa. Hãy hủy vé để giữ lại lịch sử giao dịch.", null, 409);
                 }
@@ -143,6 +161,7 @@ class TicketController
                 $this->respond("success", "Xóa vé thành công.");
             }
 
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if ($action === "update" && $currentTicket["trang_thai"] !== "Da dat") {
                 $this->respond("error", "Chỉ vé đã đặt mới có thể chỉnh sửa.", null, 409);
             }
@@ -150,6 +169,7 @@ class TicketController
             // Kiểm tra thông tin bắt buộc và giá vé trước khi tra cứu các bản ghi liên quan.
             $flightCode = $this->requiredText($data, "ma_chuyenbay", "mã chuyến bay", 50);
             $requestedTicketClass = $data->hang_ve ?? ($action === "update" ? $currentTicket["hang_ve"] : "Pho thong");
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if (!is_string($requestedTicketClass) || SeatPricing::priceForClass($requestedTicketClass) === null) {
                 $this->respond("error", "Vui lòng chọn hạng vé hợp lệ.", null, 400);
             }
@@ -187,10 +207,12 @@ class TicketController
             }
 
             $flight = $repository->findFlight($flightCode);
+            // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
             if (!$flight) {
                 $this->respond("error", "Không tìm thấy chuyến bay được chọn.", null, 400);
             }
             $keepingCurrentFlight = $action === "update" && $currentTicket["ma_chuyenbay"] === $flightCode;
+            // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
             if (!$keepingCurrentFlight && !SeatPricing::isBookingOpen(
                 (string) $flight["trang_thai"],
                 (string) $flight["gio_khoihanh"]
@@ -199,13 +221,16 @@ class TicketController
             }
 
             $db->beginTransaction();
+            // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
             if (!$repository->lockFlight($flightCode)) {
                 $this->respond("error", "Chuyến bay không còn tồn tại.", null, 409);
             }
             $flight = $repository->findFlight($flightCode);
+            // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
             if (!$flight) {
                 $this->respond("error", "Chuyến bay không còn tồn tại.", null, 409);
             }
+            // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
             if (!$keepingCurrentFlight && !SeatPricing::isBookingOpen(
                 (string) $flight["trang_thai"],
                 (string) $flight["gio_khoihanh"]
@@ -218,15 +243,18 @@ class TicketController
                 $this->respond("error", "Số ghế vượt quá sức chứa của máy bay được phân công.", null, 400);
             }
             $ticketClass = SeatPricing::classForSeat($seat, $capacity);
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if ($ticketClass === null) {
                 $this->respond("error", "Hạng vé không hợp lệ với ghế đã chọn.", null, 400);
             }
             $isPaidEdit = $action === "update" && $currentTicket["payment_id"] !== null;
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if (!$isPaidEdit && $requestedTicketClass !== $ticketClass) {
                 $this->respond("error", "Hạng vé phải khớp với khu vực ghế đã chọn.", null, 400);
             }
             if ($isPaidEdit) {
                 $sameSeat = $this->normalizeSeatCode($seat) === $this->normalizeSeatCode((string) $currentTicket["so_ghe"]);
+                // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
                 if (!$sameSeat && $ticketClass !== $currentTicket["hang_ve"]) {
                     $this->respond("error", "Không thể đổi hạng ghế của vé có lịch sử thanh toán. Hãy chọn ghế cùng hạng.", null, 409);
                 }
@@ -260,6 +288,7 @@ class TicketController
             }
 
             if ($action === "create") {
+                // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                 if ($repository->countActiveTickets($flightCode) >= $capacity) {
                     $this->respond("error", "Chuyến bay đã hết sức chứa ghế.", null, 409);
                 }
@@ -284,6 +313,7 @@ class TicketController
                 ]);
             }
 
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if ($currentTicket["payment_id"] !== null
                 && number_format((float) $currentTicket["payment_amount"], 2, ".", "") !== $price) {
                 $this->respond("error", "Không thể thay đổi giá vé khi vé đã có lịch sử thanh toán.", null, 409);
@@ -291,6 +321,7 @@ class TicketController
 
             // Chỉ sửa vé còn ở trạng thái đã đặt; vé đã check-in/hủy được giữ làm lịch sử.
             $ticket = new Ticket($flightCode, $passengerCode, $ticketClass, $seat, $price);
+            // Xử lý điều kiện nghiệp vụ liên quan đến vé máy bay.
             if ($repository->updateBooked($id, $ticket) === 0) {
                 $this->respond("error", "Không có thay đổi hoặc trạng thái vé đã đổi. Hãy tải lại danh sách.", null, 409);
             }
@@ -316,6 +347,7 @@ class TicketController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function requiredText(object $data, string $field, string $label, int $maxLength): string
     {
         // Xác thực trường chuỗi bắt buộc trước khi dùng trong câu lệnh SQL.
@@ -329,6 +361,7 @@ class TicketController
         return $value;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ đặt vé và yêu cầu của khách hàng.
     private function bookingCode(): string
     {
         // PNR là mã đặt chỗ; bỏ ký tự dễ nhầm (O/0, I/1) khi đọc bằng mắt.
@@ -340,6 +373,7 @@ class TicketController
         return "PNR" . $suffix;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function normalizeSeatCode(string $seat): string
     {
         $seat = strtoupper(trim($seat));
@@ -349,6 +383,7 @@ class TicketController
         return $seat;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function optionalPassengerText(object $data, string $field, int $maxLength): ?string
     {
         $value = $data->{$field} ?? null;
@@ -361,6 +396,7 @@ class TicketController
         return trim($value);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     private function createPassenger(TicketRepository $repository, object $passenger): string
     {
         $name = $this->requiredText($passenger, "ho_ten", "họ và tên hành khách", 100);
@@ -376,6 +412,7 @@ class TicketController
         return $repository->createPassenger($newPassenger);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, ?array $data = null, int $httpStatus = 200): void
     {
         // Chuẩn hóa response JSON cho mọi nhánh của API vé.

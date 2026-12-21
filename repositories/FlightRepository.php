@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File FlightRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 /** Truy vấn dữ liệu liên quan để kiểm tra lịch bay trước khi lưu. */
 final class FlightRepository
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private PDO $connection)
     {
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findCodeById(int $id): ?string
     {
         $statement = $this->connection->prepare(
@@ -19,6 +28,7 @@ final class FlightRepository
         return $code === false ? null : (string) $code;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function countTicketsByCode(string $flightCode): int
     {
         $statement = $this->connection->prepare(
@@ -29,6 +39,7 @@ final class FlightRepository
         return (int) $statement->fetchColumn();
     }
 
+    // Ghi chú nghiệp vụ: Xử lý trao đổi với Chatbot AI và trả thông tin hỗ trợ quản lý sân bay.
     public function findAirlineName(string $airlineCode): ?string
     {
         $statement = $this->connection->prepare(
@@ -40,6 +51,7 @@ final class FlightRepository
         return is_string($name) ? $name : null;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findForUpdate(int $id): ?array
     {
         $statement = $this->connection->prepare(
@@ -51,16 +63,19 @@ final class FlightRepository
         return $flight === false ? null : $flight;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findGateStatus(string $gateCode): ?string
     {
         return $this->findResourceStatus("cong_sanbay", "ma_cong", $gateCode);
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findRunwayStatus(string $runwayCode): ?string
     {
         return $this->findResourceStatus("duong_bang", "ma_duong_bang", $runwayCode);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý trao đổi với Chatbot AI và trả thông tin hỗ trợ quản lý sân bay.
     public function findAircraftStatus(int $aircraftId): ?string
     {
         $statement = $this->connection->prepare(
@@ -72,6 +87,7 @@ final class FlightRepository
         return $status === false ? null : (string) $status;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý trao đổi với Chatbot AI và trả thông tin hỗ trợ quản lý sân bay.
     public function hasAircraftOverlap(
         int $aircraftId,
         string $departure,
@@ -95,6 +111,7 @@ final class FlightRepository
         return (bool) $statement->fetch(PDO::FETCH_ASSOC);
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     private function findResourceStatus(string $table, string $codeColumn, string $code): ?string
     {
         $statement = $this->connection->prepare(

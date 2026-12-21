@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File ApiAccess thuộc phần config của hệ thống quản lý sân bay.
+ * Cung cấp cấu hình dùng chung cho hệ thống.
+ * Quản lý kết nối, quyền truy cập hoặc tham số vận hành.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -14,6 +21,7 @@ final class ApiAccess
     /**
      * Cấu hình JSON/CORS, mở phiên bằng bearer token và kết thúc sớm request preflight.
      */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public static function bootstrap(): void
     {
         date_default_timezone_set("Asia/Ho_Chi_Minh");
@@ -64,6 +72,7 @@ final class ApiAccess
     /**
      * Đọc danh tính từ phiên PHP và chuẩn hóa vai trò trước khi cho phép truy cập.
      */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public static function requireUser(): array
     {
         $expiresAt = filter_var($_SESSION["auth_expires_at"] ?? null, FILTER_VALIDATE_INT);
@@ -109,6 +118,7 @@ final class ApiAccess
         }
 
         $role = self::canonicalRole((string) $account["role"]);
+        // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
         if ($role === null) {
             self::respond("Tài khoản chưa được cấp vai trò hợp lệ.", 403);
         }
@@ -124,6 +134,7 @@ final class ApiAccess
         ];
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private static function bearerToken(): ?string
     {
         $authorization = (string) (
@@ -131,13 +142,16 @@ final class ApiAccess
             ?? $_SERVER["REDIRECT_HTTP_AUTHORIZATION"]
             ?? ""
         );
+        // Kiểm tra thông tin đăng nhập và trạng thái xác thực của tài khoản.
         if ($authorization === "" && function_exists("getallheaders")) {
             $headers = getallheaders();
             $authorization = (string) ($headers["Authorization"] ?? $headers["authorization"] ?? "");
         }
+        // Kiểm tra thông tin đăng nhập và trạng thái xác thực của tài khoản.
         if ($authorization === "") {
             return null;
         }
+        // Kiểm tra thông tin đăng nhập và trạng thái xác thực của tài khoản.
         if (!preg_match('/\ABearer ([A-Za-z0-9,-]{16,256})\z/i', trim($authorization), $matches)) {
             self::respond("Token đăng nhập không hợp lệ.", 401);
         }
@@ -147,10 +161,12 @@ final class ApiAccess
     /**
      * Chặn người dùng đã đăng nhập nhưng không có vai trò yêu cầu.
      */
+    // Ghi chú nghiệp vụ: Kiểm tra quyền truy cập và vai trò người dùng trước khi thực hiện nghiệp vụ.
     public static function requireRole(string $requiredRole): array
     {
         // Trước tiên xác nhận đã đăng nhập, sau đó so sánh đúng vai trò cần thiết.
         $user = self::requireUser();
+        // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
         if ($user["role"] !== $requiredRole) {
             self::respond("Bạn không có quyền thực hiện thao tác này.", 403);
         }
@@ -160,6 +176,7 @@ final class ApiAccess
     /**
      * Quy đổi các cách viết vai trò trong SQL thành hai vai trò thống nhất của hệ thống.
      */
+    // Ghi chú nghiệp vụ: Kiểm tra quyền truy cập và vai trò người dùng trước khi thực hiện nghiệp vụ.
     public static function canonicalRole(string $role): ?string
     {
         // Chuẩn hóa chữ hoa/thường và khoảng trắng để nhận các cách ghi role tương đương.
@@ -169,6 +186,7 @@ final class ApiAccess
         if (in_array($normalized, ["admin", "administrator", "owner", "chủ", "chu", "chủ sân bay", "chu san bay"], true)) {
             return "Administrator";
         }
+        // Kiểm tra quyền truy cập theo vai trò Chủ sân bay hoặc Nhân viên.
         if (in_array($normalized, ["staff", "employee", "nhân viên", "nhan vien"], true)) {
             return "Nhân viên";
         }
@@ -178,6 +196,7 @@ final class ApiAccess
     /**
      * Trả lỗi JSON cùng mã HTTP và dừng xử lý request hiện tại.
      */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public static function respond(string $message, int $statusCode): never
     {
         // Mã 401 là chưa đăng nhập, 403 là đã đăng nhập nhưng không đủ quyền.

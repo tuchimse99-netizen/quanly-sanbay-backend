@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File PassengerRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 /** Đọc và lưu hồ sơ hành khách, giữ nguyên liên kết với vé. */
 final class PassengerRepository
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private PDO $connection)
     {
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findAll(): array
     {
         $statement = $this->connection->query(
@@ -29,6 +38,7 @@ final class PassengerRepository
         return $passengers;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findCodeById(int $id): ?string
     {
         $statement = $this->connection->prepare(
@@ -40,6 +50,7 @@ final class PassengerRepository
         return $code === false ? null : (string) $code;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function hasTickets(string $passengerCode): bool
     {
         $statement = $this->connection->prepare(
@@ -50,6 +61,7 @@ final class PassengerRepository
         return (int) $statement->fetchColumn() > 0;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function deleteById(int $id): void
     {
         $statement = $this->connection->prepare(
@@ -58,6 +70,7 @@ final class PassengerRepository
         $statement->execute([":id" => $id]);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function create(Passenger $passenger): void {
         $this->connection->beginTransaction();
         try {
@@ -91,6 +104,7 @@ final class PassengerRepository
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function update(int $id, Passenger $passenger): bool {
         $statement = $this->connection->prepare(
             "UPDATE hanhkhach
@@ -111,6 +125,7 @@ final class PassengerRepository
         return $statement->rowCount() > 0 || $this->exists($id);
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function exists(int $id): bool
     {
         $statement = $this->connection->prepare(

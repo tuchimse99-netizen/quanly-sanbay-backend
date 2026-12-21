@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File DashboardController thuộc phần controllers của hệ thống quản lý sân bay.
+ * Điều phối luồng xử lý nghiệp vụ theo từng yêu cầu.
+ * Kiểm tra dữ liệu đầu vào và gọi lớp truy cập dữ liệu.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -8,6 +15,7 @@ class DashboardController
 {
     private Database $database;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(Database $database)
     {
         // Nhận kết nối MySQL đã tạo sẵn để có thể dùng lại trong quá trình xử lý.
@@ -15,6 +23,7 @@ class DashboardController
     }
 
     /** Chỉ chấp nhận GET và trả các chỉ số tổng quan của sân bay. */
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function handle(string $method): void
     {
         if ($method === "OPTIONS") {
@@ -38,6 +47,7 @@ class DashboardController
         }
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     private function respond(string $status, string $message, int $httpStatus, ?array $data = null): void
     {
         // JSON thống nhất gồm trạng thái, thông báo tùy chọn và dữ liệu tùy chọn.

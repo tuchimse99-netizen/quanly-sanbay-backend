@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File Database thuộc phần config của hệ thống quản lý sân bay.
+ * Cung cấp cấu hình dùng chung cho hệ thống.
+ * Quản lý kết nối, quyền truy cập hoặc tham số vận hành.
+ */
+
 /**
  * Tạo kết nối PDO dùng chung tới MySQL của hệ thống quản lý sân bay.
  */
@@ -8,6 +15,7 @@ class Database {
     /**
      * Lấy cấu hình môi trường; các giá trị mặc định giữ kết nối XAMPP hiện tại.
      */
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     private function getConfigValue($name, $default) {
         $value = getenv($name);
         return $value === false ? $default : $value;
@@ -16,6 +24,7 @@ class Database {
     /**
      * Mở kết nối UTF-8; bật exception để lỗi SQL được xử lý ở tầng gọi.
      */
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function getConnection() {
         // Xóa kết nối cũ trong đối tượng trước khi thử mở kết nối mới.
         $this->conn = null;

@@ -1,4 +1,11 @@
 <?php
+/*
+ * Vai trò chính:
+ * File PublicApiRateLimiter thuộc phần config của hệ thống quản lý sân bay.
+ * Cung cấp cấu hình dùng chung cho hệ thống.
+ * Quản lý kết nối, quyền truy cập hoặc tham số vận hành.
+ */
+
 declare(strict_types=1);
 
 require_once __DIR__ . "/ApiAccess.php";
@@ -8,6 +15,7 @@ final class PublicApiRateLimiter
     private const MAX_ACTIVE_IPS = 5000;
     private const MAX_FILE_BYTES = 1048576;
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public static function enforce(
         string $fileName,
         int $requestsPerMinute,
@@ -122,6 +130,7 @@ final class PublicApiRateLimiter
         fclose($file);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý trao đổi với Chatbot AI và trả thông tin hỗ trợ quản lý sân bay.
     private static function fail(mixed $file, string $context): never
     {
         if (is_resource($file)) {

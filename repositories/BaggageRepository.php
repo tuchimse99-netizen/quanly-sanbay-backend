@@ -1,13 +1,22 @@
 <?php
+/*
+ * Vai trò chính:
+ * File BaggageRepository thuộc phần repositories của hệ thống quản lý sân bay.
+ * Thực hiện truy vấn và thao tác dữ liệu sân bay.
+ * Cung cấp dữ liệu cho lớp điều phối nghiệp vụ.
+ */
+
 declare(strict_types=1);
 
 /** Đọc và cập nhật hành lý cùng vé liên kết trong cơ sở dữ liệu. */
 final class BaggageRepository
 {
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function __construct(private PDO $connection)
     {
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findAll(): array
     {
         $statement = $this->connection->query(
@@ -33,12 +42,14 @@ final class BaggageRepository
         return $items;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ quản lý và vận hành chuyến bay.
     public function completeLoadedForFlights(array $flightCodes): void
     {
         $flightCodes = array_values(array_unique(array_filter(
             $flightCodes,
             static fn ($code): bool => is_string($code) && $code !== ""
         )));
+        // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
         if ($flightCodes === []) {
             return;
         }
@@ -60,6 +71,7 @@ final class BaggageRepository
         $statement->execute($parameters);
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function deleteUnreceived(int $id): bool
     {
         $statement = $this->connection->prepare(
@@ -70,6 +82,7 @@ final class BaggageRepository
         return $statement->rowCount() === 1;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function findTicketForUpdate(int $ticketId): ?array
     {
         $statement = $this->connection->prepare(
@@ -81,6 +94,7 @@ final class BaggageRepository
         return $ticket === false ? null : $ticket;
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findBaggageForUpdate(int $id): ?array
     {
         $statement = $this->connection->prepare(
@@ -100,6 +114,7 @@ final class BaggageRepository
         return $baggage;
     }
 
+    // Ghi chú nghiệp vụ: Xử lý nghiệp vụ vé máy bay và thông tin hành khách liên quan.
     public function findBaggageTicketId(int $id): ?int
     {
         $statement = $this->connection->prepare(
@@ -111,6 +126,7 @@ final class BaggageRepository
         return $ticketId === false ? null : (int) $ticketId;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện một phần xử lý nghiệp vụ của hệ thống quản lý sân bay.
     public function checkedBaggageWeight(int $ticketId, ?int $excludedBaggageId = null): float
     {
         $sql = "SELECT trong_luong FROM hanh_ly
@@ -131,6 +147,7 @@ final class BaggageRepository
         return $total;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function create(Baggage $baggage): array
     {
         $temporaryCode = "TMP-" . bin2hex(random_bytes(6));
@@ -157,6 +174,7 @@ final class BaggageRepository
         return ["id" => $id, "ma_hanh_ly" => $code];
     }
 
+    // Ghi chú nghiệp vụ: Lấy dữ liệu theo điều kiện phục vụ các chức năng quản lý sân bay.
     public function findStatus(int $id): ?string
     {
         $statement = $this->connection->prepare(
@@ -168,6 +186,7 @@ final class BaggageRepository
         return $status === false ? null : (string) $status;
     }
 
+    // Ghi chú nghiệp vụ: Thực hiện thay đổi dữ liệu theo nghiệp vụ của hệ thống quản lý sân bay.
     public function update(int $id, string $expectedStatus, Baggage $baggage): bool
     {
         $statement = $this->connection->prepare(
