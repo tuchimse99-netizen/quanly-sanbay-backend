@@ -47,6 +47,8 @@ class Database {
             }
             // PDO là thư viện PHP kết nối cơ sở dữ liệu; utf8mb4 hỗ trợ đầy đủ tiếng Việt.
             $this->conn = new PDO($dsn, $username, $password, $options);
+            // Không bắt buộc hàm nhóm phải liệt kê mọi cột ở MySQL/TiDB; thống kê vẫn hoạt động trên các máy chủ có ONLY_FULL_GROUP_BY.
+            $this->conn->exec("SET SESSION sql_mode = REPLACE(@@SESSION.sql_mode, 'ONLY_FULL_GROUP_BY', '')");
             // Khi câu lệnh SQL lỗi, PDO ném lỗi để lớp gọi xử lý rõ ràng.
             $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             // Mỗi dòng kết quả truy vấn được trả về dưới dạng mảng có tên cột.

@@ -32,9 +32,7 @@ class AnalyticsRepository
         // COALESCE đổi giá trị rỗng thành 0 khi chưa có chuyến nào trong khoảng thời gian.
         $metricsQuery = $this->connection->query(
             "SELECT COUNT(*) AS total_flights,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Hoan' THEN 1 ELSE 0 END), 0) AS delayed_flights,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Huy' THEN 1 ELSE 0 END), 0) AS cancelled_flights
              FROM chuyenbay
              WHERE gio_khoihanh < DATE_ADD(CURDATE(), INTERVAL 1 DAY)"
@@ -87,11 +85,8 @@ class AnalyticsRepository
         $dailyQuery = $this->connection->query(
             "SELECT DATE(f.gio_khoihanh) AS report_date,
                     COUNT(DISTINCT f.id) AS total_flights,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COUNT(DISTINCT CASE WHEN f.trang_thai = 'Dung gio' THEN f.id END) AS on_time_flights,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COUNT(DISTINCT CASE WHEN f.trang_thai = 'Hoan' THEN f.id END) AS delayed_flights,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COUNT(DISTINCT CASE WHEN f.trang_thai = 'Huy' THEN f.id END) AS cancelled_flights,
                     COUNT(t.id) AS passenger_count
              FROM chuyenbay f
@@ -127,11 +122,8 @@ class AnalyticsRepository
         $hourlyQuery = $this->connection->query(
             "SELECT HOUR(gio_khoihanh) AS report_hour,
                     COUNT(*) AS total_flights,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Dung gio' THEN 1 ELSE 0 END), 0) AS on_time_flights,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Hoan' THEN 1 ELSE 0 END), 0) AS delayed_flights,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN trang_thai = 'Huy' THEN 1 ELSE 0 END), 0) AS cancelled_flights
              FROM chuyenbay
              WHERE gio_khoihanh >= CURDATE() AND gio_khoihanh < DATE_ADD(CURDATE(), INTERVAL 1 DAY)

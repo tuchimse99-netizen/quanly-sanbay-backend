@@ -22,7 +22,6 @@ final class InfrastructureRepository
         $gateQuery = $this->connection->query(
             "SELECT g.id, g.ma_cong, g.ten_cong, g.trang_thai,
                     COUNT(f.id) AS flight_count,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN f.gio_khoihanh >= NOW() AND f.trang_thai <> 'Huy' THEN 1 ELSE 0 END), 0) AS upcoming_flight_count
              FROM cong_sanbay g
              LEFT JOIN chuyenbay f ON f.ma_cong = g.ma_cong
@@ -32,7 +31,6 @@ final class InfrastructureRepository
         $runwayQuery = $this->connection->query(
             "SELECT r.id, r.ma_duong_bang, r.ten_duong_bang, r.trang_thai,
                     COUNT(f.id) AS flight_count,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN f.gio_khoihanh >= NOW() AND f.trang_thai <> 'Huy' THEN 1 ELSE 0 END), 0) AS upcoming_flight_count
              FROM duong_bang r
              LEFT JOIN chuyenbay f ON f.ma_duong_bang = r.ma_duong_bang
@@ -158,7 +156,6 @@ final class InfrastructureRepository
     {
         $statement = $this->connection->prepare(
             "SELECT COUNT(*) AS flight_count,
-                    // Xử lý điều kiện nghiệp vụ liên quan đến chuyến bay.
                     COALESCE(SUM(CASE WHEN gio_khoihanh >= NOW() AND trang_thai <> 'Huy' THEN 1 ELSE 0 END), 0) AS upcoming_flight_count
              FROM chuyenbay WHERE {$codeColumn} = :code"
         );

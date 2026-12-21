@@ -43,7 +43,7 @@ class AnalyticsController
             $this->respond("success", "", 200, $repository->getReport());
         } catch (Throwable $exception) {
             error_log((string) $exception);
-            $this->respond("error", "Không thể tải báo cáo và thống kê sân bay.", 500);
+            $this->respond("error", "Không thể tải báo cáo và thống kê sân bay. " . $exception->getMessage(), 500);
         }
     }
 

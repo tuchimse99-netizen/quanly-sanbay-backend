@@ -149,12 +149,12 @@ class InfrastructureController
             // Lỗi SQL thường gặp là mã hạ tầng trùng; ghi log để tra cứu và trả thông báo dễ hiểu.
             error_log((string) $exception);
             if ($exception->getCode() === "23000") {
-                $this->respond("error", "Mã cổng hoặc đường băng đã tồn tại.", null, 409);
+                $this->respond("error", "Mã cổng hoặc đường băng đã tồn tại. " . $exception->getMessage(), null, 409);
             }
-            $this->respond("error", "Lỗi cơ sở dữ liệu khi xử lý hạ tầng.", null, 500);
+            $this->respond("error", "Lỗi cơ sở dữ liệu khi xử lý hạ tầng. " . $exception->getMessage(), null, 500);
         } catch (Throwable $exception) {
             error_log((string) $exception);
-            $this->respond("error", "Lỗi máy chủ khi xử lý hạ tầng.", null, 500);
+            $this->respond("error", "Lỗi máy chủ khi xử lý hạ tầng. " . $exception->getMessage(), null, 500);
         }
     }
 
